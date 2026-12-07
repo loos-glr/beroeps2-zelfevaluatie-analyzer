@@ -1,0 +1,7 @@
+.claude/
+.gemini/
+.agent/
+.impeccable/
+*.vorige-versie.html
+*.drukproef-versie.html
+.DS_Store

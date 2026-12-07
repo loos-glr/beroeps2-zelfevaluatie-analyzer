@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zelfevaluatie BEROEPS2 — GLR</title>
+<meta name="description" content="Lokale analyse van de BEROEPS2-zelfevaluatie: per student signalen, werkafspraken en gerichte feedback. Alles wordt in deze browser verwerkt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#F4F4F2;--surface:#fff;--soft:#FAFAF9;--ink:#16181B;--ink2:#3D434A;--muted:#5F666D;--line:#DEDFE1;--line2:#ECEDEE;--hover:#B8BCC2;
+  --act:#B42318;--act-bg:#FEF3F2;--act-line:#F4C7C3;
+  --ask:#A15C07;--ask-bg:#FFF8EB;--ask-line:#F3D9A4;
+  --ok:#067647;--ok-bg:#ECFDF3;--ok-line:#ABEFC6;
+  --info-bg:#F2F4F7;--sel:#EAF0F7;--focus:#1D4ED8;
+  --sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+::selection{background:#D6E4F7}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+code{font-family:var(--mono);font-size:.9em}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding:14px 32px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand h1{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.brand p{font-size:13px;color:var(--muted);margin-top:1px}
+.top-right{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.sum{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sum b{color:var(--ink);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;line-height:1.2;padding:8px 14px;border-radius:var(--r);border:1px solid var(--ink);background:var(--ink);color:#fff;transition:background .15s,border-color .15s}
+.btn:hover{background:#000}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--hover);background:var(--soft)}
+.btn.small{font-size:13px;padding:6px 10px}
+.btn.danger{color:var(--act);border-color:var(--act-line);background:var(--surface)}
+.btn.danger:hover{background:var(--act-bg)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink2)}
+.switch i{width:32px;height:18px;border-radius:9px;background:#C9CDD2;position:relative;transition:background .15s}
+.switch i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch[aria-pressed="true"] i{background:var(--ink)}
+.switch[aria-pressed="true"] i::after{transform:translateX(14px)}
+
+main{flex:1;width:100%;padding:0 32px 32px}
+
+/* ---------- start ---------- */
+.start{max-width:900px;margin:40px auto 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:36px;display:grid;grid-template-columns:1fr 300px;gap:36px;align-items:start}
+.start h2{font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.start p{margin-top:10px;color:var(--ink2)}
+.start ul{margin-top:16px;padding-left:18px;color:var(--ink2);font-size:14px;display:grid;gap:6px}
+.drop{border:2px dashed #C9CDD2;border-radius:8px;padding:24px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--ink);background:var(--soft)}
+.drop p{font-size:14px;color:var(--muted);margin:0}
+.drop small{font-size:12px;color:var(--muted)}
+.warn{font-size:14px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--ask-line);background:var(--ask-bg);color:#7A4504;margin-top:12px}
+.warn.ok{border-color:var(--ok-line);background:var(--ok-bg);color:#05603A}
+.warn.err{border-color:var(--act-line);background:var(--act-bg);color:#912018}
+.start-wrap .warn{max-width:900px;margin:12px auto 0}
+.demo-flag{display:flex;align-items:center;gap:10px;padding:8px 12px;margin-top:14px;border-radius:var(--r);background:var(--ask-bg);border:1px solid var(--ask-line);font-size:14px;color:#7A4504}
+.demo-flag button{margin-left:auto;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+
+/* ---------- tabs + toolbar ---------- */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:10px;overflow-x:auto}
+.tab{padding:12px 14px 11px;font-size:15px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.tab .n{font-size:12px;font-weight:600;padding:1px 7px;border-radius:10px;background:var(--info-bg);color:var(--ink2);font-variant-numeric:tabular-nums}
+.tab .n.act{background:var(--act-bg);color:var(--act)}
+.toolbar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:14px 0}
+.toolbar .spacer{flex:1}
+.filters{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 100%}
+.chip{font-size:13px;font-weight:500;padding:5px 11px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink2);display:inline-flex;gap:6px;align-items:center;transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--hover)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip b{font-weight:600;font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.dot.act{background:var(--act)}.dot.ask{background:var(--ask)}.dot.ok{background:var(--ok)}.dot.info{background:#98A2B3}
+.field{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+select,.inp{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px 10px}
+select:hover,.inp:hover{border-color:var(--hover)}
+.inp::placeholder{color:#7A8087}
+.count{font-size:13px;color:var(--muted)}
+
+/* ---------- students: list ---------- */
+.students{display:grid;grid-template-columns:minmax(0,1fr) minmax(440px,42%);gap:20px;align-items:start}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.list-scroll{overflow-x:auto}
+table.reg{width:100%;border-collapse:collapse}
+.reg th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--soft);white-space:nowrap}
+.reg td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:middle;font-size:14px}
+.reg tbody tr:last-child td{border-bottom:0}
+.reg tbody tr{cursor:pointer;transition:background .1s}
+.reg tbody tr:hover{background:var(--soft)}
+.reg tbody tr:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.reg tbody tr[aria-selected="true"]{background:var(--sel);box-shadow:inset 3px 0 0 var(--ink)}
+.reg .num{text-align:right;font-variant-numeric:tabular-nums}
+.reg .low{color:var(--act);font-weight:600}
+.who b{display:block;font-weight:600;line-height:1.3;white-space:nowrap}
+.who span{font-size:13px;color:var(--muted)}
+.badges{display:flex;gap:4px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;line-height:1.4;padding:1px 7px;border-radius:4px;border:1px solid;white-space:nowrap}
+.badge.act{color:var(--act);background:var(--act-bg);border-color:var(--act-line)}
+.badge.ask{color:var(--ask);background:var(--ask-bg);border-color:var(--ask-line)}
+.badge.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+.badge.info{color:var(--ink2);background:var(--info-bg);border-color:var(--line)}
+.fbstate{font-size:13px;color:var(--muted);white-space:nowrap}
+.fbstate.done{color:var(--ok);font-weight:600}
+.fbstate.text{color:var(--ink2);font-weight:500}
+.empty{padding:32px 20px;text-align:center;color:var(--muted);font-size:14px}
+.empty b{color:var(--ink)}
+.hint{font-size:13px;color:var(--muted);margin-top:10px}
+kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface);color:var(--ink2)}
+
+/* ---------- students: detail ---------- */
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:8px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.d-empty{padding:40px 24px;text-align:center;color:var(--muted)}
+.d-head{position:sticky;top:0;background:var(--surface);z-index:2;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+.d-head p{font-size:13px;color:var(--muted)}
+.d-head h2{font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.d-nav{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+.icon-btn{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r);font-size:15px;color:var(--ink2);background:var(--surface)}
+.icon-btn:hover{border-color:var(--hover);color:var(--ink)}
+.icon-btn[disabled]{opacity:.4;cursor:default}
+.d-close{display:none}
+.d-sec{padding:16px 20px;border-bottom:1px solid var(--line2)}
+.d-sec:last-child{border-bottom:0}
+.d-sec h3{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px}
+.signal{display:flex;gap:10px;align-items:baseline;padding:4px 0}
+.signal .badge{flex:0 0 auto}
+.signal p{font-size:14px;color:var(--ink2)}
+.muted{font-size:14px;color:var(--muted)}
+.snips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.snip{font-size:13px;font-weight:500;padding:5px 10px;border:1px dashed var(--hover);border-radius:var(--r);color:var(--ink2);background:var(--soft);text-align:left}
+.snip:hover{border-style:solid;border-color:var(--ink);color:var(--ink)}
+textarea{width:100%;font:inherit;font-size:14px;line-height:1.5;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;resize:vertical}
+textarea:hover{border-color:var(--hover)}
+textarea:focus,.inp:focus,select:focus{outline:2px solid var(--focus);outline-offset:-1px;border-color:transparent}
+#fbText{min-height:130px}
+.fb-actions{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:10px}
+.check{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;cursor:pointer;user-select:none}
+.check input{width:18px;height:18px;accent-color:var(--ok);margin:0;cursor:pointer}
+.saved{font-size:12px;color:var(--muted);margin-left:auto}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.fact{background:var(--soft);border:1px solid var(--line2);border-radius:var(--r);padding:8px 10px}
+.fact span{display:block;font-size:12px;color:var(--muted)}
+.fact strong{font-size:14px;font-weight:600}
+.fact strong.low{color:var(--act)}
+table.scores{width:100%;border-collapse:collapse;font-size:14px}
+.scores td{padding:6px 0;border-bottom:1px solid var(--line2);vertical-align:middle}
+.scores td:first-child{color:var(--ink2);padding-right:12px}
+.scores td.v{text-align:right;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+.scores td.v .na{color:var(--muted);font-weight:400}
+.scores tr.ask td{color:var(--ask)}
+.scores tr.sub td{font-size:12px;font-weight:600;color:var(--muted);padding-top:14px;border-bottom:1px solid var(--line)}
+.scores tr.sub:first-child td{padding-top:0}
+.pips{display:inline-flex;gap:2px;margin-left:8px;vertical-align:middle}
+.pips i{width:10px;height:6px;border-radius:1px;background:#DDE0E3}
+.pips i.on{background:var(--ink2)}
+.scores tr.ask .pips i.on{background:var(--ask)}
+.answer+.answer{margin-top:12px}
+.answer p,.contract p{white-space:pre-wrap;overflow-wrap:anywhere}
+.answer h4{font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:2px}
+.answer p{font-size:14px;color:var(--ink)}
+.answer p.none{color:var(--muted);font-style:italic}
+.contract{padding:10px 12px;border:1px solid var(--line2);border-radius:var(--r)}
+.contract+.contract{margin-top:8px}
+.contract.bad{border-color:var(--act-line);background:var(--act-bg)}
+.contract h4{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:4px}
+.contract h4 span{font-weight:600}
+.contract.bad h4 span{color:var(--act)}
+.contract.good h4 span{color:var(--ok)}
+.contract p{font-size:14px}
+.contract p.none{color:var(--muted);font-style:italic}
+mark{background:none;color:var(--act);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px;font-weight:600}
+
+/* ---------- werkafspraken ---------- */
+.c-list{display:flex;flex-direction:column;gap:10px}
+.c-item{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 18px}
+.c-head{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-bottom:10px}
+.c-head h3{font-size:16px;font-weight:600}
+.c-head .g{font-size:13px;color:var(--muted)}
+.c-head .btn{margin-left:auto}
+.c-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.c-grid .contract+.contract{margin-top:0}
+
+/* ---------- klas & groepen ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.card h3{font-size:16px;font-weight:600}
+.card .sub{font-size:13px;color:var(--muted);margin-top:2px}
+.card .chart{height:240px;position:relative;margin-top:12px}
+.card .chart.tall{height:300px}
+.wide{grid-column:1/-1}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+table.team{width:100%;border-collapse:collapse;margin-top:12px}
+.team th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.team td{padding:9px 8px;border-bottom:1px solid var(--line2);font-size:14px;font-variant-numeric:tabular-nums;vertical-align:top}
+.team tr:last-child td{border-bottom:0}
+.team .hi{color:var(--act);font-weight:600}
+.team .roles{display:flex;gap:4px;flex-wrap:wrap}
+
+/* ---------- exporteren ---------- */
+.back{font-size:14px;font-weight:600;color:var(--ink2);margin-top:18px;display:inline-flex;gap:6px}
+.back:hover{color:var(--ink)}
+.x-sec{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-top:14px}
+.x-sec h2{font-size:18px;font-weight:700}
+.x-sec>p{font-size:14px;color:var(--ink2);margin-top:4px;max-width:75ch}
+.x-sec h3{font-size:15px;font-weight:600;margin-top:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.progress{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress .track{width:160px;height:6px;border-radius:3px;background:#E4E6E9;overflow:hidden}
+.progress .track i{display:block;height:100%;background:var(--ok);transition:width .25s}
+.review{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.rev-card{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.rev-card.suspect{border-color:var(--ask-line);background:var(--ask-bg)}
+.rev-card.done{border-color:var(--ok-line);background:#F8FDFA}
+.rev-head{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.rev-head b{color:var(--ink);font-weight:600}
+.rev-head .flag-name{color:var(--ask);font-weight:600}
+.rev-head .check{margin-left:auto;font-size:13px}
+.rev-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rev-fields label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.rev-fields textarea{min-height:38px;overflow:hidden;resize:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{font-size:13px;font-weight:600;padding:6px 12px;border-right:1px solid var(--line);color:var(--ink2)}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--soft)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+textarea.out{font:12.5px/1.6 var(--mono);height:320px;background:var(--soft);white-space:pre;overflow:auto;margin-top:10px;resize:vertical}
+
+/* ---------- footer + toast ---------- */
+footer.foot{padding:14px 32px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;background:var(--surface)}
+footer b{color:var(--ink2);font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);background:var(--ink);color:#fff;font-size:14px;font-weight:500;padding:10px 16px;border-radius:var(--r);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:1400px){.hide-md{display:none}}
+@media (max-width:1100px){
+  .students{grid-template-columns:1fr}
+  .hide-md{display:table-cell}
+  .detail{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);max-height:none;border-radius:0;border-width:0 0 0 1px;z-index:40;box-shadow:-24px 0 48px -24px rgba(0,0,0,.35);transform:translateX(100%);visibility:hidden;transition:transform .2s,visibility 0s .2s}
+  .detail.open{transform:none;visibility:visible;transition:transform .2s,visibility 0s}
+  .d-close{display:grid}
+}
+@media (max-width:900px){
+  .top,footer.foot{padding-left:16px;padding-right:16px}
+  main{padding:0 16px 24px}
+  .start{grid-template-columns:1fr;padding:24px;gap:24px;margin-top:20px}
+  .grid2,.c-grid,.rev-fields{grid-template-columns:1fr}
+  .hide-sm,.hide-md{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media print{.top-right,.tabs,.toolbar,.toast,.demo-flag,footer{display:none!important}body{background:#fff}.detail{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Zelfevaluatie BEROEPS2</h1>
+    <p id="metaLine">Grafisch Lyceum Rotterdam · periode 2</p>
+  </div>
+  <div class="top-right">
+    <p class="sum" id="progressSum" hidden></p>
+    <button class="switch" id="privacyBtn" aria-pressed="false" hidden><i aria-hidden="true"></i>Namen verbergen</button>
+    <button class="btn ghost" id="openFile" hidden>Andere export openen</button>
+    <button class="btn" id="exportBtn" hidden>Exporteren</button>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+  </div>
+</header>
+
+<main>
+  <div id="startState" class="start-wrap">
+    <section class="start" aria-labelledby="startTitle">
+      <div>
+        <h2 id="startTitle">Open de Forms-export van de zelfevaluatie</h2>
+        <p>Je ziet per student wat opvalt: te vage werkafspraken, een zelfbeeld dat niet klopt met de commits, en wie je direct kunt aftekenen. Daarna schrijf je per student feedback die je zo naar Teams kopieert.</p>
+        <ul>
+          <li>Het bestand wordt alleen <strong>in deze browser</strong> gelezen: geen upload, geen account.</li>
+          <li>Kolommen worden herkend op vraagnummer en trefwoord, dus een iets andere vragenlijst of klasgrootte werkt ook.</li>
+          <li>Wil je antwoorden delen met een LLM of statistiektool? Via <em>Exporteren</em> anonimiseer en controleer je ze eerst.</li>
+        </ul>
+      </div>
+      <div class="drop" id="dropZone">
+        <p>Sleep het bestand hierheen of</p>
+        <button class="btn" id="openFile2">Kies .xlsx of .csv</button>
+        <button class="btn ghost" id="demoBtn">Bekijk de demo</button>
+        <small>Export uit Microsoft Forms, Teams of Excel</small>
+      </div>
+    </section>
+    <div class="warn err" id="fileError" hidden></div>
+  </div>
+
+  <div id="app" hidden>
+    <div class="demo-flag" id="demoFlag" hidden>
+      <span><b>Demo:</b> verzonnen voorbeelddata, geen echte studenten.</span>
+      <button id="demoFlagBtn">Open je eigen export</button>
+    </div>
+    <div class="warn" id="storageWarn" hidden>Feedback kan in deze browser niet bewaard worden (opslag geblokkeerd). Kopieer je feedback voordat je de pagina sluit.</div>
+
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Weergave">
+      <button class="tab" role="tab" id="tab-students" data-view="students" aria-controls="view-students" aria-selected="true">Studenten <span class="n" id="n-students">0</span></button>
+      <button class="tab" role="tab" id="tab-contracts" data-view="contracts" aria-controls="view-contracts" aria-selected="false" tabindex="-1">Werkafspraken <span class="n" id="n-contracts">0</span></button>
+      <button class="tab" role="tab" id="tab-class" data-view="class" aria-controls="view-class" aria-selected="false" tabindex="-1">Klas &amp; groepen</button>
+    </nav>
+
+    <!-- Studenten -->
+    <section id="view-students" role="tabpanel" aria-labelledby="tab-students">
+      <div class="toolbar">
+        <div class="filters" id="filters" role="group" aria-label="Filter"></div>
+        <span class="spacer"></span>
+        <input type="search" id="searchInp" class="inp" placeholder="Zoek student" aria-label="Zoek student" autocomplete="off" style="width:170px">
+        <label class="field">Groep <select id="groupSel"><option value="ALL">Alle groepen</option></select></label>
+        <label class="field">Sorteer <select id="sortSel">
+          <option value="attention">Aandacht eerst</option>
+          <option value="name">Naam</option>
+          <option value="group">Groep</option>
+          <option value="commits">Commits</option>
+        </select></label>
+        <button class="btn small ghost" id="copyAllBtn" title="Tabel met naam, groep, afgetekend en feedback — plakken in Excel of een beoordelingstool">Kopieer alle feedback</button>
+      </div>
+      <div class="students">
+        <div>
+          <div class="list">
+            <div class="list-scroll">
+              <table class="reg" id="regTable">
+                <caption class="sr">Studenten met signalen en feedbackstatus</caption>
+                <thead><tr>
+                  <th scope="col">Student</th>
+                  <th scope="col" class="num">Commits</th>
+                  <th scope="col" class="num hide-md">Issues</th>
+                  <th scope="col" class="hide-md">Zelfscore CRUD</th>
+                  <th scope="col">Signalen</th>
+                  <th scope="col">Feedback</th>
+                </tr></thead>
+                <tbody id="regBody"></tbody>
+              </table>
+            </div>
+            <div class="empty" id="regEmpty" hidden><b>Geen studenten in deze selectie.</b><br>Kies het filter “Alle” of een andere groep.</div>
+          </div>
+          <p class="hint"><span id="regCount"></span> · Blader met <kbd>↑</kbd> <kbd>↓</kbd> of <kbd>J</kbd> <kbd>K</kbd>. Feedback wordt automatisch bewaard.</p>
+        </div>
+        <aside class="detail" id="detail" aria-label="Studentdetails"></aside>
+      </div>
+    </section>
+
+    <!-- Werkafspraken -->
+    <section id="view-contracts" role="tabpanel" aria-labelledby="tab-contracts" hidden>
+      <div class="toolbar">
+        <p class="count" id="cCount"></p>
+        <span class="spacer"></span>
+        <label class="check"><input type="checkbox" id="cAll"> Toon ook concrete afspraken</label>
+      </div>
+      <div class="c-list" id="cList"></div>
+      <div class="empty" id="cEmpty" hidden><b>Alle werkafspraken zijn concreet.</b></div>
+    </section>
+
+    <!-- Klas & groepen -->
+    <section id="view-class" role="tabpanel" aria-labelledby="tab-class" hidden>
+      <div class="grid2">
+        <div class="card">
+          <h3>Waarom vroegen studenten geen of te laat hulp?</h3>
+          <p class="sub" id="subHelp">V24 · aantal studenten</p>
+          <div class="chart"><canvas id="chartHelp" role="img" aria-label="Aantal studenten per reden om geen hulp te vragen"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>In welke week liep de planning mis?</h3>
+          <p class="sub" id="subWeek">V25 · aantal studenten</p>
+          <div class="chart"><canvas id="chartWeek" role="img" aria-label="Aantal studenten per projectweek"></canvas></div>
+        </div>
+        <div class="card wide">
+          <h3>Waar liep de klas op vast, en wat werkte?</h3>
+          <p class="sub">Gemiddelde op 1 (helemaal niet waar) tot 4 (helemaal waar). Lege antwoorden tellen niet mee.</p>
+          <div class="chart tall"><canvas id="chartBottlenecks" role="img" aria-label="Gemiddelde score per knelpunt"></canvas></div>
+          <p class="note">Rood = knelpunt (hoog is slecht). Groen = wat werkte (hoog is goed).</p>
+        </div>
+        <div class="card wide">
+          <h3>Per groep</h3>
+          <p class="sub">Spanning en mappenconflict: gemiddelde op 1–4, vanaf 3 rood.</p>
+          <div class="list-scroll">
+            <table class="team">
+              <thead><tr><th scope="col">Groep</th><th scope="col">Studenten</th><th scope="col">Commits</th><th scope="col">Spanning (V23)</th><th scope="col">Mappenconflict (V17)</th><th scope="col">Aandacht nodig</th><th scope="col">Rollen (V8)</th></tr></thead>
+              <tbody id="groupBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exporteren -->
+    <section id="view-export" hidden aria-labelledby="exportTitle">
+      <button class="back" id="backBtn">← Terug naar studenten</button>
+      <h2 class="sr" id="exportTitle">Exporteren</h2>
+
+      <div class="x-sec">
+        <h2>Feedback</h2>
+        <p>Alle feedback met naam, groep en of de student is afgetekend. Plak de tabel in Excel, Teams of een beoordelingstool.</p>
+        <div class="row">
+          <button class="btn" id="copyAllBtn2">Kopieer als tabel</button>
+          <button class="btn ghost" id="fbCsvBtn">Download CSV</button>
+          <span class="count" id="fbStats"></span>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn small danger" id="fbWipeBtn">Bewaarde feedback van deze klas wissen</button>
+        </div>
+      </div>
+
+      <div class="x-sec">
+        <h2>Geanonimiseerde data voor LLM of statistiek</h2>
+        <p>Namen, e-mailadressen en nummers worden automatisch vervangen door codes als <code>Student_04</code>. Controleer de open antwoorden hieronder voordat je iets deelt.</p>
+
+        <h3>Stap 1 · Open antwoorden controleren</h3>
+        <div class="row">
+          <span class="progress"><span class="track" role="progressbar" aria-label="Gecontroleerd" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack"><i id="progressBar" style="width:0%"></i></span><span id="progressText">0 / 0 gecontroleerd</span></span>
+          <label class="field">Toon <select id="reviewFilter">
+            <option value="TODO">Nog niet gecontroleerd</option>
+            <option value="SUSPECT">Mogelijke naam in tekst</option>
+            <option value="ALL">Alle studenten</option>
+          </select></label>
+          <button class="btn small ghost" id="nextBtn">Naar volgende</button>
+          <button class="btn small ghost" id="markAllBtn">Alles als gecontroleerd markeren</button>
+          <button class="btn small ghost" id="resetBtn">Anonimisering opnieuw toepassen</button>
+          <button class="btn small ghost" id="keyBtn" title="CSV met code ↔ echte naam. Alleen voor jezelf, niet delen.">Download sleutelbestand</button>
+        </div>
+        <div class="row">
+          <label class="field" for="customRedactWords" style="color:var(--ink2)">Extra woorden maskeren</label>
+          <input type="text" id="customRedactWords" class="inp" style="flex:1 1 280px" placeholder="bijv. docentnaam, bijnaam — gescheiden door komma's" autocomplete="off">
+        </div>
+        <p class="hint"><span id="scrubberStatsBadge"></span> Extra woorden worden <code>[PERSOON_VERWIJDERD]</code>.</p>
+        <div class="review" id="reviewList"></div>
+        <div class="empty" id="reviewEmpty" hidden><b>Niets meer te controleren in deze selectie.</b><br>Kies “Alle studenten” om alles terug te zien.</div>
+        <div class="warn" id="exportWarn" hidden></div>
+
+        <h3>Stap 2 · Formaat kiezen</h3>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Exportformaat">
+            <button data-fmt="LLM_PROMPT" aria-pressed="true">LLM-prompt</button>
+            <button data-fmt="JSON" aria-pressed="false">JSON</button>
+            <button data-fmt="CSV" aria-pressed="false">CSV</button>
+          </div>
+          <span class="count" id="exportFormatDescription"></span>
+        </div>
+        <label for="anonymizedOutput" class="sr">Voorbeeld van de export</label>
+        <textarea id="anonymizedOutput" class="out" readonly spellcheck="false"></textarea>
+        <div class="row">
+          <button class="btn" id="copyBtn">Kopiëren</button>
+          <button class="btn ghost" id="downloadBtn">Download bestand</button>
+          <span class="count" id="exportStats"></span>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>Alles wordt <b>lokaal in deze browser</b> verwerkt; er wordt niets geüpload. Feedback wordt alleen in deze browser bewaard.</span>
+  <span>Vuistregels, geen normen: <b>min. 4 commits</b> · werkafspraak <b>min. 10 woorden</b> zonder vage termen · afgetekend vanaf <b>7 commits</b></span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* Zelfevaluatie BEROEPS2 — alle verwerking blijft in deze browser. */
+let rawStudents = [];
+let privacyMode = false;
+let totalScrubbedOccurrences = 0;
+let charts = {};
+
+/* Vuistregels van de docent, geen gevalideerde normen. */
+const RULES = { minCommits: 4, strongCommits: 7, minWords: 10 };
+
+/* ---------- rekenkern ---------- */
+    // Verboden vage termen voor Vraag 33 & 34
+    const FORBIDDEN_PHRASES = [
+      'beter plannen',
+      'meer communiceren',
+      'eerder beginnen',
+      'harder werken',
+      'beter mijn best',
+      'meer mijn best',
+      'meer vragen',
+      'op tijd beginnen',
+      'beter samenwerken'
+    ];
+
+    // Schaal-omzetting voor de 4-puntsvragen en Zelfbeoordeling
+    function parseScale4(val) {
+      if (!val) return null;
+      const s = String(val).toLowerCase().trim();
+      if (s.startsWith('1') || s.includes('helemaal niet waar') || s === 'onvoldoende') return 1;
+      if (s.startsWith('2') || s.includes('niet waar') || s === 'matig') return 2;
+      if (s.startsWith('3') || (s.includes('waar') && !s.includes('helemaal')) || s === 'voldoende') return 3;
+      if (s.startsWith('4') || s.includes('helemaal waar') || s === 'goed') return 4;
+      return null;
+    }
+
+    // Controleer kwaliteit van een Als-Dan werkafspraak
+    function validateContractText(text) {
+      const clean = String(text || '').trim();
+      if (!clean) return { valid: false, words: 0, terms: [], short: true, reason: 'Niet ingevuld' };
+      const words = clean.split(/\s+/).filter(Boolean).length;
+      const lower = clean.toLowerCase();
+      const terms = FORBIDDEN_PHRASES.filter(p => lower.includes(p));
+      const short = words < RULES.minWords;
+      const parts = [];
+      if (terms.length) parts.push((terms.length > 1 ? 'Bevat vage termen ' : 'Bevat vage term ') + terms.map(t => '\u201c' + t + '\u201d').join(', '));
+      if (short) parts.push((parts.length ? 'te kort' : 'Te kort') + ': ' + words + ' woorden (minimaal ' + RULES.minWords + ')');
+      const valid = parts.length === 0;
+      return { valid, words, terms, short, reason: valid ? 'Concreet' : parts.join(' · ') };
+    }
+
+    // Zoek kolomwaarde op basis van trefwoorden of vraagnummer
+    function getAnswer(row, keywords, questionNum) {
+      const keys = Object.keys(row);
+      // Zoek eerst op exact vraagnummer of trefwoord in de kolomkop
+      for (const k of keys) {
+        const kLow = k.toLowerCase();
+        if (questionNum && (kLow.startsWith(questionNum + '.') || kLow.startsWith(questionNum + ' '))) {
+          return row[k];
+        }
+      }
+      for (const kw of keywords) {
+        const kwLow = kw.toLowerCase();
+        const matchKey = keys.find(k => k.toLowerCase().includes(kwLow));
+        if (matchKey !== undefined) return row[matchKey];
+      }
+      return '';
+    }
+
+    // Verwerk ruwe rijen uit Excel/CSV naar gestructureerde student-objecten
+    function processRows(rows) {
+      rawStudents = rows.map((r, idx) => {
+        const name = String(r['Name'] || r['Naam'] || getAnswer(r, ['naam'], null) || `Onbekend_${idx + 1}`).trim();
+        const email = r['Email'] || r['E-mail'] || '';
+        const group = getAnswer(r, ['welke groep zat je'], 1) || 'Onbekend';
+        const commits = parseInt(String(getAnswer(r, ['hoeveel lokale commits'], 2)).replace(/[^\d]/g, ''), 10) || 0;
+        const closedIssues = parseInt(String(getAnswer(r, ['hoeveel taken (issues)'], 3)).replace(/[^\d]/g, ''), 10) || 0;
+
+        const selfCrudRaw = getAnswer(r, ['zelfbeoordeling database en crud'], 4);
+        const selfUiRaw = getAnswer(r, ['zelfbeoordeling user interface'], 5);
+        const selfTimeRaw = getAnswer(r, ['zelfbeoordeling op tijd opleveren'], 6);
+        const selfGitRaw = getAnswer(r, ['zelfbeoordeling planning en git'], 7);
+
+        const roleRaw = String(getAnswer(r, ['daadwerkelijke rol in de afgelopen 7 weken'], 8) || '');
+        const explainCode = parseScale4(getAnswer(r, ['regel voor regel uitleggen'], 9));
+        const explainBlind = parseScale4(getAnswer(r, ['zonder naar het scherm te kijken'], 10));
+        const understandAi = parseScale4(getAnswer(r, ['code die ai', 'begrijp ik volledig'], 11));
+        const understandTeamCode = parseScale4(getAnswer(r, ['rest van onze groepsapplicatie'], 12));
+        const debugSelf = parseScale4(getAnswer(r, ['zoek ik eerst zelf gericht'], 13));
+        const aiUsageRaw = String(getAnswer(r, ['geschreven met behulp van ai'], 14) || '');
+
+        const imacPleskObstacle = parseScale4(getAnswer(r, ['school-imacs in combinatie met plesk'], 15));
+        const gitPrSkill = parseScale4(getAnswer(r, ['eigen branch maak, lokaal commit'], 16));
+        const folderConflict = parseScale4(getAnswer(r, ['geen duidelijke mappenstructuur'], 17));
+        const mainWorked = parseScale4(getAnswer(r, ['code op de main branch altijd foutloos'], 18));
+        const focusInClass = parseScale4(getAnswer(r, ['geconcentreerd aan mijn projecttaken'], 19));
+        const boardClarity = parseScale4(getAnswer(r, ['duidelijk op het github projects-bord'], 20));
+        const taskParalysis = parseScale4(getAnswer(r, ['project voelde voor mij zo groot'], 21));
+        const equalWork = parseScale4(getAnswer(r, ['evenveel werk verzet als mijn teamgenoten'], 22));
+        const teamTension = parseScale4(getAnswer(r, ['irritaties of spanningen'], 23));
+
+        const whyNoHelp = String(getAnswer(r, ['belangrijkste reden dat je hier geen of te laat'], 24) || '');
+        const weekRealized = String(getAnswer(r, ['welke projectweek merkte je voor het eerst'], 25) || '');
+        const ownPartText = String(getAnswer(r, ['welk specifiek onderdeel van de applicatie heb jij'], 26) || '');
+        const incidentText = String(getAnswer(r, ['concreet probleem of moment waarop jij'], 27) || '');
+
+        const clearReqs = parseScale4(getAnswer(r, ['vanaf het begin duidelijk aan welke eisen'], 28));
+        const designThinkingHelp = parseScale4(getAnswer(r, ['design thinking, projectplan en pitch'], 29));
+        const transitionToCode = parseScale4(getAnswer(r, ['stap van het ontwerpen naar het daadwerkelijk programmeren'], 30));
+        const weeklyCheckpointsPref = parseScale4(getAnswer(r, ['elke week een verplichte tussen-oplevering'], 31));
+        const teacherFeedback = String(getAnswer(r, ['wat kan de docent in het volgende project anders doen'], 32) || '');
+
+        const contract1 = String(getAnswer(r, ['werkafspraak 1'], 33) || '');
+        const contract2 = String(getAnswer(r, ['werkafspraak 2'], 34) || '');
+        const cardConfirmed = String(getAnswer(r, ['bevestiging fysieke inlevering'], 35) || '');
+
+        // Bepaal verkorte rol-label
+        let roleShort = 'Onbekend';
+        if (roleRaw.toLowerCase().includes('grootste deel')) roleShort = 'Kartrekker (deed meeste)';
+        else if (roleRaw.toLowerCase().includes('goede verdeling')) roleShort = 'Op tijd & in balans';
+        else if (roleRaw.toLowerCase().includes('liep vast op de techniek')) roleShort = 'Vastgelopen op techniek';
+        else if (roleRaw.toLowerCase().includes('uitgesteld')) roleShort = 'Uitgesteld / afgewacht';
+        else if (roleRaw.toLowerCase().includes('irritaties')) roleShort = 'Gestopt door groepsconflict';
+
+        // Mogelijke overschatting: zelfscore CRUD (V4) is voldoende of goed, maar het bewijs ontbreekt
+        const selfCrudScore = parseScale4(selfCrudRaw);
+        const strongSelf = selfCrudScore != null && selfCrudScore >= 3;
+        const heavyAi = aiUsageRaw.toLowerCase().includes('groot deel') || aiUsageRaw.toLowerCase().includes('bijna alles');
+        const lowCommits = commits < RULES.minCommits;
+        const aiNoGrip = heavyAi && explainBlind != null && explainBlind <= 2;
+        const overestimating = strongSelf && (lowCommits || aiNoGrip);
+
+        // Valideer Werkafspraken
+        const val1 = validateContractText(contract1);
+        const val2 = validateContractText(contract2);
+        const contractOk = val1.valid && val2.valid;
+
+        // Klaar om af te tekenen: sterk bewijs, geen signalen en een rol die dat bevestigt
+        const roleOk = roleShort.includes('Kartrekker') || roleShort.includes('balans');
+        const ready = contractOk && !overestimating && commits >= RULES.strongCommits && strongSelf && roleOk;
+
+        return {
+          id: `Student_${String(idx + 1).padStart(2, '0')}`,
+          key: hashKey(String(email || name).toLowerCase()),
+          name,
+          email,
+          group,
+          commits,
+          closedIssues,
+          selfCrudRaw: selfCrudRaw || 'Onbekend',
+          selfCrudScore,
+          strongSelf,
+          lowCommits,
+          aiNoGrip,
+          selfUiRaw: selfUiRaw || 'Onbekend',
+          selfUiScore: parseScale4(selfUiRaw),
+          selfTimeRaw: selfTimeRaw || 'Onbekend',
+          selfTimeScore: parseScale4(selfTimeRaw),
+          selfGitRaw: selfGitRaw || 'Onbekend',
+          selfGitScore: parseScale4(selfGitRaw),
+          roleShort,
+          roleRaw,
+          explainCode,
+          explainBlind,
+          understandAi,
+          understandTeamCode,
+          debugSelf,
+          aiUsageRaw: aiUsageRaw || 'Onbekend',
+          heavyAi,
+          imacPleskObstacle,
+          gitPrSkill,
+          folderConflict,
+          mainWorked,
+          focusInClass,
+          boardClarity,
+          taskParalysis,
+          equalWork,
+          teamTension,
+          whyNoHelp,
+          weekRealized,
+          ownPartText,
+          incidentText,
+          clearReqs,
+          designThinkingHelp,
+          transitionToCode,
+          weeklyCheckpointsPref,
+          teacherFeedback,
+          contract1,
+          contract2,
+          val1,
+          val2,
+          contractOk,
+          cardConfirmed: cardConfirmed.length > 5,
+          overestimating,
+          ready,
+          manuallyReviewed: false,
+          manualTexts: null
+        };
+      });
+      // UI-start na inlezen
+      initScrubbedTexts();
+      finishLoading();
+    }
+    const SAFE_TECH_WORDS = new Set([
+      'ALS', 'DAN', 'PHP', 'PDO', 'SQL', 'MySQL', 'SQLite', 'Git', 'GitHub', 'Projects',
+      'Plesk', 'iMac', 'iMacs', 'Desktop', 'CRUD', 'Create', 'Read', 'Update', 'Delete',
+      'HTML', 'CSS', 'JS', 'JavaScript', 'VS', 'Code', 'PhpStorm', 'MAMP', 'XAMPP', 'Docker',
+      'ChatGPT', 'Copilot', 'AI', 'Figma', 'Design', 'Thinking', 'Pull', 'Request', 'Requests',
+      'Merge', 'Branch', 'Main', 'Issue', 'Issues', 'Todo', 'Closed', 'Done', 'In', 'Progress',
+      'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'FROM', 'WHERE', 'INTO', 'VALUES', 'Week', 'Groep',
+      'Student', 'BEROEPS2', 'DATABASE2', 'GLR', 'MoSCoW', 'MVP', 'UI', 'UX', 'Sync', 'Terminal'
+    ]);
+
+    // Korte, stabiele sleutel voor het bewaren van feedback (geen naam in de opslag)
+    function hashKey(str) {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+      return (h >>> 0).toString(36);
+    }
+
+    function initScrubbedTexts() {
+      totalScrubbedOccurrences = 0;
+      rawStudents.forEach(s => {
+        s.manualTexts = {
+          v26: scrubFreeText(s.ownPartText),
+          v27: scrubFreeText(s.incidentText),
+          v32: scrubFreeText(s.teacherFeedback),
+          v33: scrubFreeText(s.contract1),
+          v34: scrubFreeText(s.contract2)
+        };
+      });
+      const badge = document.getElementById('scrubberStatsBadge');
+      if (badge) {
+        badge.textContent = `${totalScrubbedOccurrences} namen in open tekst vervangen door Student_XX.`;
+      }
+    }
+    function findSuspiciousCapitalWords(student) {
+      if (!student.manualTexts) return [];
+      const combined = Object.values(student.manualTexts).join(' ');
+      const suspects = new Set();
+
+      // Splits in zinnen en zoek woorden die NIET het eerste woord van een zin zijn, maar wel met een hoofdletter beginnen
+      const sentences = combined.split(/[.!?\n]+/);
+      sentences.forEach(sentence => {
+        const words = sentence.trim().split(/\s+/);
+        // Sla het eerste woord van de zin over (index 0)
+        for (let i = 1; i < words.length; i++) {
+          const cleanWord = words[i].replace(/^[^a-zA-Z0-9_\[\]]+|[^a-zA-Z0-9_\[\]]+$/g, '');
+          if (!cleanWord || cleanWord.length < 3) continue;
+          if (cleanWord.startsWith('[') && cleanWord.endsWith(']')) continue;
+          if (cleanWord.startsWith('Student_')) continue;
+          if (/^[A-Z][a-zà-ÿ]+$/.test(cleanWord) && !SAFE_TECH_WORDS.has(cleanWord)) {
+            suspects.add(cleanWord);
+          }
+        }
+      });
+      return Array.from(suspects);
+    }
+    function scrubFreeText(text) {
+      if (!text) return '';
+      let scrubbed = String(text);
+
+      // 1. Vervang e-mailadressen en telefoonnummers/studentnummers (5+ cijfers)
+      scrubbed = scrubbed.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[EMAIL_VERWIJDERD]');
+      scrubbed = scrubbed.replace(/\b\d{5,10}\b/g, '[NUMMER_VERWIJDERD]');
+
+      // 2. Vervang alle bekende studentnamen (volledige naam én losse voornaam >= 3 letters) door [Student_XX]
+      rawStudents.forEach(stu => {
+        if (!stu.name || stu.name.startsWith('Onbekend_')) return;
+        const fullClean = stu.name.trim();
+        const parts = fullClean.split(/\s+/);
+        const firstName = parts[0];
+        const lastName = parts.length > 1 ? parts[parts.length - 1] : '';
+
+        // Volledige naam vervangen
+        if (fullClean.length >= 3) {
+          const fullRegex = new RegExp(`\\b${escapeRegExp(fullClean)}\\b`, 'gi');
+          scrubbed = scrubbed.replace(fullRegex, () => {
+            totalScrubbedOccurrences++;
+            return `[${stu.id}]`;
+          });
+        }
+        // Voornaam vervangen (mits >= 3 tekens en geen standaard Nederlands woord)
+        if (firstName && firstName.length >= 3) {
+          const firstRegex = new RegExp(`\\b${escapeRegExp(firstName)}\\b`, 'gi');
+          scrubbed = scrubbed.replace(firstRegex, () => {
+            totalScrubbedOccurrences++;
+            return `[${stu.id}]`;
+          });
+        }
+        // Achternaam vervangen (mits >= 4 tekens)
+        if (lastName && lastName.length >= 4) {
+          const lastRegex = new RegExp(`\\b${escapeRegExp(lastName)}\\b`, 'gi');
+          scrubbed = scrubbed.replace(lastRegex, () => {
+            totalScrubbedOccurrences++;
+            return `[${stu.id}]`;
+          });
+        }
+      });
+
+      // 3. Vervang eventuele extra opgegeven woorden (bijv. docentnaam)
+      const customInput = document.getElementById('customRedactWords');
+      if (customInput && customInput.value.trim()) {
+        const extraWords = customInput.value.split(',').map(w => w.trim()).filter(w => w.length >= 2);
+        extraWords.forEach(word => {
+          const rx = new RegExp(`\\b${escapeRegExp(word)}\\b`, 'gi');
+          scrubbed = scrubbed.replace(rx, '[PERSOON_VERWIJDERD]');
+        });
+      }
+
+      return scrubbed;
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    // Bouw een volledig gepseudonimiseerd student-object op basis van de (eventueel handmatig gecorrigeerde) teksten
+    function getAnonymizedDataset() {
+      const dataset = rawStudents.map(s => {
+        const texts = s.manualTexts || {
+          v26: scrubFreeText(s.ownPartText),
+          v27: scrubFreeText(s.incidentText),
+          v32: scrubFreeText(s.teacherFeedback),
+          v33: scrubFreeText(s.contract1),
+          v34: scrubFreeText(s.contract2)
+        };
+        return {
+          student_code: s.id,
+          groep: s.group,
+          commits_wk1_7: s.commits,
+          closed_issues: s.closedIssues,
+          zelfscore_crud_v4: s.selfCrudRaw,
+          zelfscore_ui_v5: s.selfUiRaw,
+          zelfscore_tijd_v6: s.selfTimeRaw,
+          zelfscore_git_v7: s.selfGitRaw,
+          rol_v8: s.roleShort,
+          code_uitleggen_v9: s.explainCode,
+          code_blind_uitleggen_v10: s.explainBlind,
+          ai_code_begrip_v11: s.understandAi,
+          groepscode_begrip_v12: s.understandTeamCode,
+          zelf_debuggen_v13: s.debugSelf,
+          ai_gebruik_v14: s.aiUsageRaw.split('(')[0].trim(),
+          obstakel_imac_plesk_v15: s.imacPleskObstacle,
+          git_pr_vaardigheid_v16: s.gitPrSkill,
+          geen_mappenstructuur_conflict_v17: s.folderConflict,
+          main_branch_stabiel_v18: s.mainWorked,
+          focus_in_les_v19: s.focusInClass,
+          taken_duidelijk_op_bord_v20: s.boardClarity,
+          taakverlamming_groot_project_v21: s.taskParalysis,
+          gelijke_werkverdeling_v22: s.equalWork,
+          team_spanningen_v23: s.teamTension,
+          reden_geen_hulp_of_scope_v24: s.whyNoHelp,
+          week_kantelmoment_v25: s.weekRealized,
+          eigen_onderdeel_v26_gescrubd: texts.v26,
+          kritisch_incident_v27_gescrubd: texts.v27,
+          eisen_duidelijk_v28: s.clearReqs,
+          design_thinking_hielp_v29: s.designThinkingHelp,
+          overgang_design_naar_code_v30: s.transitionToCode,
+          wens_wekelijkse_checkpoints_v31: s.weeklyCheckpointsPref,
+          feedback_docent_v32_gescrubd: texts.v32,
+          werkafspraak_1_v33_gescrubd: texts.v33,
+          werkafspraak_2_v34_gescrubd: texts.v34,
+          kalibratie_alert_overschatting: s.overestimating,
+          werkafspraak_valide: s.contractOk,
+          handmatig_avg_gecontroleerd: s.manuallyReviewed
+        };
+      });
+
+      return dataset;
+    }
+    function displayName(student) {
+      return privacyMode ? student.id : student.name;
+    }
+    function downloadLocalKeyFile() {
+      const lines = ['Pseudoniem_Code,Groep,Echte_Naam,Commits_Wk1_7,Mogelijke_overschatting'];
+      rawStudents.forEach(s => {
+        lines.push(`"${s.id}","${s.group}","${s.name.replace(/"/g, '""')}",${s.commits},"${s.overestimating ? 'JA' : 'NEE'}"`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PRIVE_DOCENT_SLEUTEL_NIET_DELEN.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+/* ---------- demo-dataset ---------- */
+      const DEMO_ROWS = [
+        // Groep 1 (Het team dat op tijd klaar was)
+        { Name: 'Sem van Dijk', '1.': 'Groep 1', '2.': 18, '3.': 6, '4.': 'Goed', '8.': 'B. Ik heb mijn eigen taken op tijd uitgevoerd in een goede verdeling met mijn groep.', '10.': '4 = Helemaal waar', '14.': 'B. Een klein deel (alleen gebruikt voor losse vragen of foutmeldingen)', '15.': '2', '17.': '1', '21.': '1', '23.': '1', '24.': 'F. Niet van toepassing: ik (of mijn groep) heb wel op tijd afgestemd met de docent en/of de deadline gehaald.', '25.': 'H. Niet van toepassing (op tijd klaar)', '26.': 'Ik heb de volledige recepten-CRUD gemaakt met PDO prepared statements en een filter op kooktijd.', '27.': 'In week 3 hadden we een merge conflict op db.php, toen hebben we direct aparte mappen gemaakt.', '30.': '3', '31.': '4', '32.': 'Eerder uitleggen hoe je een goede mappenstructuur opzet voor Git.', '33.': 'ALS ik tijdens de les aan mijn module werk, DAN push ik om 15 min voor tijd mijn branch via de terminal en zet ik mijn issue op het bord bij.', '34.': 'ALS ik langer dan 20 minuten vastloop op een PDO-foutmelding, DAN maak ik een screenshot in ons groepskanaal en vraag ik de docent om mee te kijken.', '35.': 'A. Ik heb mijn antwoorden bij vraag 33 en vraag 34 overgeschreven' },
+        { Name: 'Nora El Idrissi', '1.': 'Groep 1', '2.': 14, '3.': 5, '4.': 'Goed', '8.': 'B. Ik heb mijn eigen taken op tijd uitgevoerd in een goede verdeling met mijn groep.', '10.': '4 = Helemaal waar', '14.': 'B. Een klein deel', '15.': '2', '17.': '1', '21.': '2', '23.': '1', '24.': 'F. Niet van toepassing', '25.': 'H. Niet van toepassing (op tijd klaar)', '26.': 'De voorraad-module (create, read, update, delete) en de gedeelde CSS navigatie.', '27.': 'Ik liep even vast met Plesk database rechten in week 4, maar heb dat meteen in de les gevraagd.', '30.': '3', '31.': '4', '32.': 'Meer voorbeelden van PDO update queries.', '33.': 'ALS de les bijna afgelopen is, DAN controleer ik met git status in de VS Code terminal of al mijn wijzigingen op GitHub staan en werk ik mijn kaartjes bij.', '34.': 'ALS een groepsgenoot achterloopt op de planning, DAN bespreken we aan het begin van de les met de docent welke taken we kunnen schrappen.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Timo Bakker', '1.': 'Groep 1', '2.': 12, '3.': 5, '4.': 'Voldoende', '8.': 'B. Ik heb mijn eigen taken op tijd uitgevoerd in een goede verdeling met mijn groep.', '10.': '3 = Waar', '14.': 'B. Een klein deel', '15.': '2', '17.': '2', '21.': '2', '23.': '1', '24.': 'F. Niet van toepassing', '25.': 'H. Niet van toepassing', '26.': 'Ik heb de boodschappenlijst tabel en CRUD pagina gebouwd.', '27.': 'Ik vergat in week 2 te pushen op de iMac waardoor ik een uur werk kwijt was. Daarna altijd via terminal gepusht.', '30.': '3', '31.': '3', '32.': 'Standaard een scriptje geven zodat we lokaal op de iMac kunnen werken zonder Plesk.', '33.': 'ALS ik 15 minuten voor het einde van de les zit, DAN exporteer ik mijn SQL en doe ik git add, commit en push in de terminal.', '34.': 'ALS ik merk dat mijn code na 20 minuten debuggen nog niet werkt, DAN roep ik de docent erbij in plaats van te blijven aanmodderen.', '35.': 'A. Ik heb mijn antwoorden' },
+
+        // Groep 2 (Ruziënde groep)
+        { Name: 'Milan Vermeer', '1.': 'Groep 2', '2.': 11, '3.': 3, '4.': 'Voldoende', '8.': 'E. Door irritaties, meningsverschillen of gebrek aan afstemming in de groep ben ik gestopt met bouwen aan het gezamenlijke product.', '10.': '3 = Waar', '14.': 'B. Een klein deel', '15.': '3', '17.': '4', '21.': '2', '23.': '4', '24.': 'D. Ik vond het lastig of vervelend om tegenover de docent toe te geven dat ik (of onze groep) ver achterliep.', '25.': 'E. Week 5', '26.': 'Ik had het weekmenu gedeelte gemaakt, maar mijn code werd steeds overschreven door anderen op main.', '27.': 'Toen mijn code voor de tweede keer kapot werd gemerged in week 5 werd ik boos en ben ik gestopt met pushen.', '30.': '2', '31.': '4', '32.': 'Verplichten dat iedereen een eigen map heeft zodat anderen niet aan mijn bestanden zitten.', '33.': 'ALS ik aan mijn module werk op de iMac, DAN werk ik op mijn eigen branch in mijn eigen map en push ik 15 minuten voor tijd naar GitHub.', '34.': 'ALS er irritatie ontstaat over wie wat bouwt of iemand mijn code overschrijft, DAN stap ik nog diezelfde les naar de docent om de taken te splitsen.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Yassine Amrani', '1.': 'Groep 2', '2.': 2, '3.': 1, '4.': 'Voldoende', '8.': 'E. Door irritaties, meningsverschillen of gebrek aan afstemming in de groep ben ik gestopt met bouwen aan het gezamenlijke product.', '10.': '2 = Niet waar', '14.': 'C. Een groot deel (basiscode door AI laten genereren en zelf aangepast)', '15.': '4', '17.': '4', '21.': '3', '23.': '4', '24.': 'E. Ik wachtte tot iemand anders uit mijn groep het initiatief zou nemen om met de docent te praten.', '25.': 'F. Week 6', '26.': 'Ik heb aan de styling en een stukje van het formulier gewerkt met ChatGPT.', '27.': 'We kregen ruzie over het design en de database, toen deed niemand meer wat.', '30.': '2', '31.': '4', '32.': 'Duidelijkere taakverdeling per persoon.', '33.': 'Ik ga volgende keer gewoon beter plannen en meer communiceren met mijn groep.', '34.': 'Eerder beginnen met programmeren.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Chloé de Vries', '1.': 'Groep 2', '2.': 4, '3.': 2, '4.': 'Matig', '8.': 'E. Door irritaties, meningsverschillen of gebrek aan afstemming in de groep ben ik gestopt met bouwen aan het gezamenlijke product.', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '3', '17.': '4', '21.': '4', '23.': '4', '24.': 'C. Ik wist zelf niet goed wat er al af was en wat niet, waardoor ik niet wist wat ik aan de docent moest voorstellen of vragen.', '25.': 'E. Week 5', '26.': 'De HTML/CSS van de receptenpagina en een begin van de SELECT query.', '27.': 'Omdat Milan en Yassine ruzie hadden over Git durfde ik mijn code niet meer te mergen.', '30.': '1', '31.': '4', '32.': 'Stap-voor-stap laten zien hoe je vanuit Design Thinking de eerste database-tabel maakt.', '33.': 'ALS de les nog 15 minuten duurt, DAN commit ik mijn eigen map via de terminal en verplaats ik mijn issue op het GitHub-bord.', '34.': 'ALS ik merk dat de sfeer in de groep vastloopt of ik niet weet welke query ik moet maken, DAN vraag ik direct in de les een 5-minuten gesprek met de docent.', '35.': 'A. Ik heb mijn antwoorden' },
+
+        // Groep 3 (1 Kartrekker + 3 Meelifters/Vaslopers)
+        { Name: 'Luuk Hendriks', '1.': 'Groep 3', '2.': 22, '3.': 7, '4.': 'Goed', '8.': 'A. Ik heb het grootste deel van de code en het project gebouwd; de bijdrage van een of meer groepsgenoten bleef sterk achter.', '10.': '4 = Helemaal waar', '14.': 'B. Een klein deel', '15.': '2', '17.': '3', '21.': '1', '23.': '3', '24.': 'A. Ik dacht steeds dat het mij (of mijn groep) nog wel op tijd zou lukken voor de deadline.', '25.': 'F. Week 6', '26.': 'Ik heb de database opgezet, db.php gemaakt en de hele CRUD voor gerechten en categorieën geprogrammeerd.', '27.': 'Mijn groepsgenoten leverden niets aan. Ik heb toen geprobeerd alles zelf af te krijgen, maar dat lukte net niet voor donderdag.', '30.': '3', '31.': '4', '32.': 'Studenten die niks doen eerder aanspreken op het commit-dashboard.', '33.': 'ALS ik tijdens de les aan mijn eigen module werk, DAN push ik 15 minuten voor het einde mijn code en sluit ik mijn voltooide issues op het bord.', '34.': 'ALS ik merk dat een groepsgenoot na week 2 nog geen code heeft gecommit, DAN ga ik zijn deel NIET zelf bouwen maar meld ik het diezelfde les bij de docent.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Daan Koster', '1.': 'Groep 3', '2.': 1, '3.': 0, '4.': 'Voldoende', '8.': 'D. Ik heb mijn taken te lang uitgesteld, tijdens of buiten de les te weinig gedaan, of afgewacht tot groepsgenoten het werk oppakten.', '10.': '1 = Helemaal niet waar', '14.': 'D. Bijna alles (code grotendeels gekopieerd uit AI)', '15.': '3', '17.': '3', '21.': '3', '23.': '2', '24.': 'A. Ik dacht steeds dat het mij (of mijn groep) nog wel op tijd zou lukken voor de deadline.', '25.': 'G. Week 7', '26.': 'Ik heb met ChatGPT een scriptje gemaakt voor inloggen, maar het zat nog niet in de repo.', '27.': 'Luuk was al heel ver dus ik dacht dat het wel goed kwam en stelde mijn deel steeds uit.', '30.': '2', '31.': '4', '32.': 'Verplichte controle aan het einde van elke week.', '33.': 'Ik ga beter plannen en op tijd beginnen.', '34.': 'Meer vragen stellen in de les.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Sanne Meijer', '1.': 'Groep 3', '2.': 2, '3.': 1, '4.': 'Matig', '8.': 'C. Ik wilde mijn onderdeel bouwen, maar liep vast op de techniek (PHP/PDO, database, Git of iMac/Plesk) en heb daardoor te weinig werkende code opgeleverd.', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '4', '17.': '3', '21.': '4', '23.': '2', '24.': 'B. Ik wilde het eerst zelf (of met AI, internet of klasgenoten) uitzoeken voordat ik naar de docent stapte.', '25.': 'E. Week 5', '26.': 'Het formulier om kooktips toe te voegen, maar de INSERT query gaf steeds een PDO error.', '27.': 'Ik bleef twee lessen lang met ChatGPT proberen de PDO fout op te lossen zonder de docent te roepen.', '30.': '1', '31.': '4', '32.': 'Een standaard spiekbriefje voor PDO queries en hoe je test op de iMac.', '33.': 'ALS het 15 minuten voor het einde van de les is, DAN commit en push ik mijn eigen map via de terminal en zet ik in mijn issue waar ik ben gebleven.', '34.': 'ALS ik langer dan 20 minuten vastloop op een PDO- of SQL-foutmelding, DAN stop ik met blind AI-code plakken en roep ik direct de docent naar mijn iMac.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Bram Peters', '1.': 'Groep 3', '2.': 0, '3.': 0, '4.': 'Onvoldoende', '8.': 'D. Ik heb mijn taken te lang uitgesteld, tijdens of buiten de les te weinig gedaan, of afgewacht tot groepsgenoten het werk oppakten.', '10.': '1 = Helemaal niet waar', '14.': 'D. Bijna alles', '15.': '3', '17.': '2', '21.': '4', '23.': '2', '24.': 'D. Ik vond het lastig of vervelend om tegenover de docent toe te geven dat ik (of onze groep) ver achterliep.', '25.': 'F. Week 6', '26.': 'Alleen wat schetsen gemaakt in het begin.', '27.': 'Toen ik in week 5 achterliep schaamde ik me om te zeggen dat ik nog niks in PHP had staan.', '30.': '1', '31.': '4', '32.': 'Elke week verplicht je scherm laten zien.', '33.': 'ALS ik in de les werk op de iMac, DAN zorg ik dat ik 15 minuten voor tijd via de terminal minimaal één werkende stap heb gecommit en gepusht.', '34.': 'ALS ik merk dat ik aan het begin van de les niet weet welke code ik moet schrijven, DAN vraag ik in de eerste 15 minuten hulp aan de docent om mijn taak klein te maken.', '35.': 'A. Ik heb mijn antwoorden' },
+
+        // Groep 4 t/m 8 (Representatieve mix van de overige 18 studenten)
+        { Name: 'Zeynep Yilmaz', '1.': 'Groep 4', '2.': 15, '3.': 5, '4.': 'Voldoende', '8.': 'A. Ik heb het grootste deel van de code en het project gebouwd; de bijdrage van een of meer groepsgenoten bleef sterk achter.', '10.': '4 = Helemaal waar', '14.': 'B. Een klein deel', '15.': '2', '17.': '4', '21.': '1', '23.': '3', '24.': 'A. Ik dacht steeds dat het mij (of mijn groep) nog wel op tijd zou lukken voor de deadline.', '25.': 'F. Week 6', '26.': 'De gehele ingrediënten-CRUD en database connectie.', '27.': 'Ik bleef wachten op de andere pagina van mijn groepsgenoten voordat ik durfde op te leveren.', '30.': '3', '31.': '4', '32.': 'Individueel beoordelen per pagina/module.', '33.': 'ALS ik 15 minuten voor het einde van de les ben, DAN push ik mijn eigen module via de terminal en werk ik mijn kaartjes op het GitHub-bord bij.', '34.': 'ALS mijn groepsgenoten hun taken op het bord niet afmaken, DAN meld ik dit in week 3 bij de docent zodat mijn eigen module los beoordeeld wordt.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Kevin Nguyen', '1.': 'Groep 4', '2.': 2, '3.': 1, '4.': 'Voldoende', '8.': 'C. Ik wilde mijn onderdeel bouwen, maar liep vast op de techniek', '10.': '2 = Niet waar', '14.': 'D. Bijna alles', '15.': '4', '17.': '3', '21.': '3', '23.': '2', '24.': 'C. Ik wist zelf niet goed wat er al af was en wat niet', '25.': 'F. Week 6', '26.': 'Ik heb geprobeerd de update pagina te maken met AI.', '27.': 'De AI-code gebruikte mysqli in plaats van PDO en ik kreeg het niet gekoppeld aan onze db.php.', '30.': '2', '31.': '4', '32.': 'Meer uitleg over het verschil tussen AI code en onze eigen PDO opzet.', '33.': 'ALS ik aan het einde van de les ben, DAN push ik mijn code via de terminal en zet ik mijn issue op het bord op In Progress of Closed.', '34.': 'ALS ik langer dan 20 minuten vastloop op database-code, DAN vraag ik direct de docent in plaats van code van AI te kopiëren die ik niet snap.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Jesse de Groot', '1.': 'Groep 4', '2.': 1, '3.': 1, '4.': 'Matig', '8.': 'D. Ik heb mijn taken te lang uitgesteld', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '3', '17.': '3', '21.': '3', '23.': '2', '24.': 'E. Ik wachtte tot iemand anders uit mijn groep het initiatief zou nemen', '25.': 'F. Week 6', '26.': 'Een stukje HTML voor de homepage.', '27.': 'Ik heb te weinig gedaan in de lessen van week 4 en 5.', '30.': '2', '31.': '3', '32.': 'Strengere deadlines per week.', '33.': 'Harder werken in de les.', '34.': 'Beter communiceren.', '35.': 'A. Ik heb mijn antwoorden' },
+
+        { Name: 'Finn Janssen', '1.': 'Groep 5', '2.': 13, '3.': 4, '4.': 'Voldoende', '8.': 'A. Ik heb het grootste deel van de code en het project gebouwd', '10.': '3 = Waar', '14.': 'B. Een klein deel', '15.': '3', '17.': '4', '21.': '2', '23.': '2', '24.': 'A. Ik dacht steeds dat het mij (of mijn groep) nog wel op tijd zou lukken', '25.': 'F. Week 6', '26.': 'De recepten-tabel en de create en read pagina met PDO.', '27.': 'De delete en update lukten net niet op tijd omdat ik ook de Git problemen van het team moest oplossen.', '30.': '3', '31.': '4', '32.': 'Een duidelijke Git cheat-sheet geven voor de terminal.', '33.': 'ALS de les nog 15 minuten duurt, DAN commit en push ik mijn werk via de terminal en zet ik op het GitHub-bord precies wat af is.', '34.': 'ALS ik merk dat de scope te groot is voor het aantal werkende groepsleden, DAN stap ik in week 4 naar de docent om onderdelen te schrappen.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Amber Bos', '1.': 'Groep 5', '2.': 3, '3.': 2, '4.': 'Matig', '8.': 'C. Ik wilde mijn onderdeel bouwen, maar liep vast op de techniek', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '4', '17.': '3', '21.': '4', '23.': '2', '24.': 'B. Ik wilde het eerst zelf (of met AI, internet of klasgenoten) uitzoeken', '25.': 'E. Week 5', '26.': 'Het ontwerp in Figma en de HTML formulieren voor voorraad.', '27.': 'De stap van Figma naar PHP en PDO vond ik heel lastig en ik durfde geen domme vragen te stellen.', '30.': '1', '31.': '4', '32.': 'In week 4 samen in de klas de eerste PDO tabel opzetten.', '33.': 'ALS het 15 minuten voor het einde van de les is, DAN push ik al mijn bestanden via de terminal naar mijn eigen branch en werk ik mijn issue bij.', '34.': 'ALS ik na 20 minuten proberen niet weet hoe ik mijn HTML-formulier aan PDO koppel, DAN roep ik nog diezelfde les de docent bij mijn bureau.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Ruben Visser', '1.': 'Groep 5', '2.': 2, '3.': 1, '4.': 'Voldoende', '8.': 'D. Ik heb mijn taken te lang uitgesteld', '10.': '1 = Helemaal niet waar', '14.': 'D. Bijna alles', '15.': '3', '17.': '3', '21.': '3', '23.': '2', '24.': 'A. Ik dacht steeds dat het mij (of mijn groep) nog wel op tijd zou lukken', '25.': 'G. Week 7', '26.': 'Een pagina met kookwekkers die ik uit ChatGPT heb gehaald.', '27.': 'Ik had mijn bestanden via de GitHub website geüpload en toen werkte de main branch niet meer.', '30.': '2', '31.': '3', '32.': 'Geen idee.', '33.': 'ALS ik 15 minuten voor einde les zit, DAN gebruik ik de terminal in VS Code om te committen en pushen in plaats van de GitHub website.', '34.': 'ALS ik vastloop op Git of PDO, DAN vraag ik binnen 20 minuten hulp aan de docent in de les.', '35.': 'A. Ik heb mijn antwoorden' },
+
+        { Name: 'Maud Smit', '1.': 'Groep 6', '2.': 10, '3.': 4, '4.': 'Voldoende', '8.': 'A. Ik heb het grootste deel van de code en het project gebouwd', '10.': '3 = Waar', '14.': 'B. Een klein deel', '15.': '3', '17.': '4', '21.': '2', '23.': '3', '24.': 'C. Ik wist zelf niet goed wat er al af was en wat niet', '25.': 'E. Week 5', '26.': 'De database op Plesk en het overzicht + toevoegen van maaltijden.', '27.': 'Mijn groepsgenoten konden niet bij mijn Plesk database waardoor alleen ik kon testen.', '30.': '2', '31.': '4', '32.': 'Zorgen dat we een lokale database op de iMac hebben zodat we niet van één Plesk account afhankelijk zijn.', '33.': 'ALS de les op 15 minuten voor het einde staat, DAN exporteer ik mijn SQL naar de /sql map, push ik via de terminal en werk ik het GitHub-bord bij.', '34.': 'ALS ik merk dat groepsgenoten niet kunnen testen of achterblijven, DAN overleg ik diezelfde les met de docent over het verkleinen van de scope.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Bilal Tahiri', '1.': 'Groep 6', '2.': 3, '3.': 1, '4.': 'Matig', '8.': 'C. Ik wilde mijn onderdeel bouwen, maar liep vast op de techniek', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '4', '17.': '3', '21.': '3', '23.': '2', '24.': 'B. Ik wilde het eerst zelf (of met AI, internet of klasgenoten) uitzoeken', '25.': 'E. Week 5', '26.': 'Ik heb aan de wijzig-pagina gewerkt maar kon niet testen zonder de Plesk inlog van Maud.', '27.': 'Op de iMac kon ik geen MAMP installeren en toen liep ik vast met het testen van mijn PHP code.', '30.': '2', '31.': '4', '32.': 'Laten zien hoe je met php -S localhost:8000 en SQLite op de iMac test.', '33.': 'ALS ik 15 minuten voor het einde van de les ben, DAN commit en push ik mijn eigen module-map vanuit de terminal naar GitHub.', '34.': 'ALS mijn lokale testomgeving op de iMac niet werkt binnen 15 minuten, DAN vraag ik direct de docent om mee te kijken.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Tess Koning', '1.': 'Groep 6', '2.': 2, '3.': 1, '4.': 'Matig', '8.': 'C. Ik wilde mijn onderdeel bouwen, maar liep vast op de techniek', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '4', '17.': '3', '21.': '4', '23.': '2', '24.': 'D. Ik vond het lastig of vervelend om tegenover de docent toe te geven', '25.': 'F. Week 6', '26.': 'De UI en het verwijder-script voor maaltijden.', '27.': 'Ik was vergeten te pushen voor ik uitlogde op de iMac in week 5 en toen was mijn map van de Desktop verdwenen.', '30.': '2', '31.': '4', '32.': 'Ons aan het einde van de les verplicht laten pushen.', '33.': 'ALS het 15 minuten voor het einde van de les is, DAN voer ik verplicht git status, git add, commit en push uit voordat ik uitlog op de iMac.', '34.': 'ALS ik achterloop op mijn planning op het GitHub-bord, DAN stap ik dezelfde les naar de docent om mijn scope af te bakenen.', '35.': 'A. Ik heb mijn antwoorden' },
+
+        { Name: 'Niels Dekkers', '1.': 'Groep 7', '2.': 9, '3.': 4, '4.': 'Voldoende', '8.': 'A. Ik heb het grootste deel van de code en het project gebouwd', '10.': '3 = Waar', '14.': 'B. Een klein deel', '15.': '3', '17.': '3', '21.': '2', '23.': '3', '24.': 'A. Ik dacht steeds dat het mij (of mijn groep) nog wel op tijd zou lukken', '25.': 'F. Week 6', '26.': 'De voorraad-scanner tabel en CRUD in PDO.', '27.': 'We hadden een veel te groot concept bedacht bij de pitch en hebben nooit durven vragen om dingen te schrappen.', '30.': '2', '31.': '4', '32.': 'Bij de pitch al strenger zeggen dat ons idee te groot is voor 4 weken bouwen.', '33.': 'ALS de les bijna voorbij is (15 min voor tijd), DAN push ik mijn code via de terminal en sleep ik mijn kaartjes op het GitHub-bord bij.', '34.': 'ALS ik merk dat ons concept te groot is om binnen de tijd te bouwen, DAN ga ik nog diezelfde les naar de docent om features te schrappen.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Anouk Willems', '1.': 'Groep 7', '2.': 3, '3.': 2, '4.': 'Matig', '8.': 'C. Ik wilde mijn onderdeel bouwen, maar liep vast op de techniek', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '3', '17.': '3', '21.': '4', '23.': '2', '24.': 'C. Ik wist zelf niet goed wat er al af was en wat niet', '25.': 'E. Week 5', '26.': 'Het overzicht van verlopen producten met een SQL SELECT query.', '27.': 'Het project voelde zo groot na onze pitch dat ik niet wist met welk PHP bestand ik moest beginnen.', '30.': '1', '31.': '4', '32.': 'Het project opknippen in kleine week-opdrachten.', '33.': 'ALS ik tijdens de les aan mijn module werk, DAN push ik 15 minuten voor tijd mijn werk via de terminal en update ik mijn issue op het bord.', '34.': 'ALS ik niet weet met welke kleine stap ik moet beginnen, DAN maak ik samen met de docent in de eerste 20 minuten van de les één concreet issue aan.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Tariq El Khattabi', '1.': 'Groep 7', '2.': 1, '3.': 0, '4.': 'Voldoende', '8.': 'D. Ik heb mijn taken te lang uitgesteld', '10.': '1 = Helemaal niet waar', '14.': 'D. Bijna alles', '15.': '3', '17.': '3', '21.': '3', '23.': '2', '24.': 'E. Ik wachtte tot iemand anders uit mijn groep het initiatief zou nemen', '25.': 'G. Week 7', '26.': 'Ik heb op donderdag nog snel met AI een pagina gegenereerd.', '27.': 'Ik heb te lang niks gedaan en pas op de laatste dag geprobeerd alles met ChatGPT te maken.', '30.': '2', '31.': '4', '32.': 'Elke les aftekenen.', '33.': 'Beter mijn best doen en eerder beginnen.', '34.': 'Meer communiceren met mijn groep.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Joris van Leeuwen', '1.': 'Groep 7', '2.': 2, '3.': 1, '4.': 'Matig', '8.': 'D. Ik heb mijn taken te lang uitgesteld', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '3', '17.': '3', '21.': '3', '23.': '2', '24.': 'A. Ik dacht steeds dat het mij (of mijn groep) nog wel op tijd zou lukken', '25.': 'F. Week 6', '26.': 'Het formulier voor nieuwe producten toevoegen.', '27.': 'Ik liet mij in de les snel afleiden en dacht dat ik het thuis wel zou inhalen, maar thuis deed ik niks.', '30.': '2', '31.': '4', '32.': 'Duidelijke submap per persoon geven.', '33.': 'ALS ik 15 minuten voor het einde van de les op de iMac werk, DAN commit en push ik mijn code van die les via de terminal en werk ik mijn GitHub-bord bij.', '34.': 'ALS ik merk dat ik tijdens de les afgeleid raak of vastloop op mijn taak, DAN spreek ik met de docent een concreet doel af dat die les af moet zijn.', '35.': 'A. Ik heb mijn antwoorden' },
+
+        { Name: 'Eva Vermeulen', '1.': 'Groep 8', '2.': 8, '3.': 4, '4.': 'Voldoende', '8.': 'A. Ik heb het grootste deel van de code en het project gebouwd', '10.': '3 = Waar', '14.': 'B. Een klein deel', '15.': '3', '17.': '4', '21.': '2', '23.': '3', '24.': 'B. Ik wilde het eerst zelf (of met AI, internet of klasgenoten) uitzoeken', '25.': 'E. Week 5', '26.': 'Ik heb de database en de recepten-module (Read, Create en Delete) gebouwd.', '27.': 'Toen een groepsgenoot een Pull Request mergede met fouten erin, waren we een hele les kwijt aan het herstellen van main.', '30.': '2', '31.': '4', '32.': 'Elke student een eigen map geven zodat main niet kapot gaat door anderen.', '33.': 'ALS het 15 minuten voor het einde van de les is, DAN push ik mijn eigen module-map via de terminal naar mijn branch en zet ik mijn issues op het bord bij.', '34.': 'ALS er een Git-conflict is of groepsgenoten leveren geen werkende code aan, DAN roep ik nog diezelfde les de docent erbij in plaats van het zelf op te lossen.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Noah de Boer', '1.': 'Groep 8', '2.': 2, '3.': 1, '4.': 'Voldoende', '8.': 'C. Ik wilde mijn onderdeel bouwen, maar liep vast op de techniek', '10.': '1 = Helemaal niet waar', '14.': 'D. Bijna alles', '15.': '4', '17.': '4', '21.': '3', '23.': '2', '24.': 'D. Ik vond het lastig of vervelend om tegenover de docent toe te geven', '25.': 'F. Week 6', '26.': 'Ik heb met Copilot de update-pagina geprobeerd te maken.', '27.': 'Ik snapte niet hoe de PDO prepared statements in de code van Copilot werkten en durfde dat in week 6 niet meer te vragen.', '30.': '1', '31.': '4', '32.': 'Korte uitleg over PDO prepared statements herhalen bij de start van het bouwen.', '33.': 'ALS de les bijna voorbij is (15 min voor tijd), DAN commit en push ik mijn eigen map via de terminal en verplaats ik mijn kaartjes op het GitHub-bord.', '34.': 'ALS ik merk dat ik de code die ik gebruik niet zelf kan uitleggen of langer dan 20 minuten vastloop, DAN vraag ik direct in die les uitleg aan de docent.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Liam Scholten', '1.': 'Groep 8', '2.': 3, '3.': 1, '4.': 'Matig', '8.': 'C. Ik wilde mijn onderdeel bouwen, maar liep vast op de techniek', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '4', '17.': '4', '21.': '4', '23.': '2', '24.': 'C. Ik wist zelf niet goed wat er al af was en wat niet', '25.': 'E. Week 5', '26.': 'De HTML en CSS van het overzichtsscherm en de connectie met SQLite.', '27.': 'Ik gebruikte de Sync-knop in VS Code en toen kreeg ik allemaal rode uitroeptekens in mijn bestanden en durfde ik niks meer te doen.', '30.': '2', '31.': '4', '32.': 'Alleen de 5 terminal commando\'s gebruiken in plaats van de VS Code knoppen.', '33.': 'ALS het 15 minuten voor het einde van de les is, DAN gebruik ik de 5 terminal commando\'s om mijn eigen map te committen en pushen en werk ik het bord bij.', '34.': 'ALS ik een Git-foutmelding krijg in mijn terminal, DAN klik ik niet op willekeurige knoppen maar roep ik direct tijdens die les de docent.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Sara van den Berg', '1.': 'Groep 8', '2.': 1, '3.': 1, '4.': 'Onvoldoende', '8.': 'D. Ik heb mijn taken te lang uitgesteld', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '3', '17.': '3', '21.': '4', '23.': '3', '24.': 'E. Ik wachtte tot iemand anders uit mijn groep het initiatief zou nemen', '25.': 'F. Week 6', '26.': 'Ik heb aan het projectplan en een klein deel van het formulier gewerkt.', '27.': 'Na de pitch in week 4 wist ik niet wat mijn eigen taak in de code was en ben ik achterover gaan leunen.', '30.': '1', '31.': '4', '32.': 'Verplichten dat we in week 1 meteen per persoon een eigen module op naam zetten.', '33.': 'ALS ik 15 minuten voor het einde van de les achter de iMac zit, DAN push ik mijn eigen module via de terminal naar GitHub en werk ik mijn issue op het bord bij.', '34.': 'ALS ik merk dat ik geen duidelijke eigen code-taak heb of langer dan 20 minuten vastloop, DAN stap ik nog diezelfde les naar de docent.', '35.': 'A. Ik heb mijn antwoorden' },
+        { Name: 'Maxime Kuijpers', '1.': 'Groep 8', '2.': 2, '3.': 1, '4.': 'Matig', '8.': 'C. Ik wilde mijn onderdeel bouwen, maar liep vast op de techniek', '10.': '2 = Niet waar', '14.': 'C. Een groot deel', '15.': '3', '17.': '3', '21.': '3', '23.': '2', '24.': 'B. Ik wilde het eerst zelf (of met AI, internet of klasgenoten) uitzoeken', '25.': 'E. Week 5', '26.': 'De delete knop en bevestigingsmelding.', '27.': 'Mijn DELETE query verwijderde eerst de verkeerde rij omdat ik de id niet goed meestuurde vanuit het formulier.', '30.': '2', '31.': '4', '32.': 'Meer kleine code-voorbeelden van een veilige PDO delete en update.', '33.': 'ALS het 15 minuten voor het einde van de les is, DAN exporteer ik mijn database, commit en push ik via de terminal en werk ik het GitHub-bord bij.', '34.': 'ALS mijn query na 20 minuten proberen niet werkt, DAN roep ik nog tijdens diezelfde les de docent naar mijn werkplek.', '35.': 'A. Ik heb mijn antwoorden' }
+      ];
+
+/* =========================================================================
+   Interface
+   ========================================================================= */
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const stripLetter = (t) => String(t || '').replace(/^[A-Z]\.\s*/, '');
+const isNarrow = () => window.matchMedia('(max-width:1100px)').matches;
+
+let isDemo = false;
+let returnFocusEl = null;
+const ui = { view: 'students', prevView: 'students', filter: 'all', group: 'ALL', sort: 'attention', search: '', sel: null,
+  showAllContracts: false, reviewFilter: 'TODO', fmt: 'LLM_PROMPT' };
+
+/* ---------- feedback opslag (alleen in deze browser) ---------- */
+const FB_KEY = 'beroeps2-zelfevaluatie-feedback-v1';
+let fbStore = {};
+let storageOk = true;
+
+function loadFb() {
+  try {
+    fbStore = JSON.parse(localStorage.getItem(FB_KEY) || '{}') || {};
+    localStorage.setItem(FB_KEY + '-test', '1');
+    localStorage.removeItem(FB_KEY + '-test');
+    storageOk = true;
+  } catch (e) { fbStore = fbStore || {}; storageOk = false; }
+}
+function saveFb() {
+  try { localStorage.setItem(FB_KEY, JSON.stringify(fbStore)); storageOk = true; }
+  catch (e) { storageOk = false; }
+  $('storageWarn').hidden = storageOk;
+}
+const fbKey = (s) => (isDemo ? 'demo:' : '') + s.key;
+function getFb(s) { return fbStore[fbKey(s)] || { text: '', signed: false, updated: 0 }; }
+function hasFb(s) { const f = getFb(s); return !!(f.text && f.text.trim()) || !!f.signed; }
+function setFb(s, patch) {
+  const next = Object.assign({}, getFb(s), patch, { updated: Date.now() });
+  if (!(next.text && next.text.trim()) && !next.signed) delete fbStore[fbKey(s)];
+  else fbStore[fbKey(s)] = next;
+  saveFb();
+}
+const timeLabel = (ms) => new Date(ms).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+
+/* ---------- signalen ---------- */
+const lc = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const ROLE_INFO = {
+  'Vastgelopen op techniek': 'Vastgelopen op techniek',
+  'Uitgesteld / afgewacht': 'Taken uitgesteld',
+  'Gestopt door groepsconflict': 'Gestopt door groepsconflict'
+};
+
+function signalsOf(s) {
+  const out = [];
+  if (!s.contractOk) {
+    const parts = [];
+    if (!s.val1.valid) parts.push('Afspraak 1: ' + lc(s.val1.reason));
+    if (!s.val2.valid) parts.push('Afspraak 2: ' + lc(s.val2.reason));
+    out.push({ key: 'contract', level: 'act', label: 'Werkafspraak te vaag', reason: parts.join('. ') + '.' });
+  }
+  if (s.overestimating) {
+    const parts = [];
+    if (s.lowCommits) parts.push('Zegt “' + s.selfCrudRaw + '” bij database en CRUD (V4), maar heeft ' + s.commits + ' commits (vuistregel: minimaal ' + RULES.minCommits + ').');
+    if (s.aiNoGrip) parts.push('Gebruikte AI voor een groot deel (V14) en kan de code niet zonder scherm uitleggen (V10: ' + s.explainBlind + ' van 4).');
+    out.push({ key: 'over', level: 'ask', label: 'Mogelijke overschatting', reason: parts.join(' ') });
+  }
+  if (s.ready) {
+    out.push({ key: 'ready', level: 'ok', label: 'Klaar om af te tekenen', reason: s.commits + ' commits en ' + s.closedIssues + ' issues, zelfscore “' + s.selfCrudRaw + '”, rol: ' + lc(s.roleShort) + '. Werkafspraken zijn concreet.' });
+  }
+  if (ROLE_INFO[s.roleShort]) {
+    out.push({ key: 'role', level: 'info', label: ROLE_INFO[s.roleShort], reason: stripLetter(s.roleRaw) });
+  }
+  return out;
+}
+
+function snippetsOf(s) {
+  const list = [];
+  [[1, s.val1], [2, s.val2]].forEach(function (pair) {
+    const n = pair[0], v = pair[1];
+    if (v.valid) return;
+    let text;
+    if (!v.words) text = 'Werkafspraak ' + n + ' ontbreekt. Schrijf een ALS-DAN-afspraak met een concrete situatie en een concrete actie.';
+    else if (v.terms.length) text = 'Werkafspraak ' + n + ' is te vaag (“' + v.terms[0] + '”). Maak het ALS-deel concreet (wanneer, in welke situatie?) en het DAN-deel meetbaar (wat doe je precies, binnen hoeveel tijd?). Schrijf hem opnieuw op je kaart.';
+    else text = 'Werkafspraak ' + n + ' is te kort (' + v.words + ' woorden). Werk de ALS-situatie en het DAN-gedrag verder uit, zodat een ander kan zien of je je eraan houdt.';
+    list.push({ label: 'Werkafspraak ' + n + ' herschrijven', text: text });
+  });
+  if (s.overestimating) {
+    const parts = [];
+    if (s.lowCommits) parts.push('Je schat jezelf bij database en CRUD in als “' + s.selfCrudRaw + '”, maar ik zie ' + s.commits + ' commits. Laat me aan de iMac zien welk deel van de CRUD jij zelf hebt gebouwd en leg het regel voor regel uit.');
+    if (s.aiNoGrip) parts.push('Je gebruikte AI voor een groot deel van je code. Leg uit wat je code doet, zonder naar het scherm te kijken.');
+    list.push({ label: 'Doorvragen bij iMac-check', text: parts.join(' ') });
+  }
+  if (s.ready) list.push({ label: 'Afteken-compliment', text: 'Sterk werk: ' + s.commits + ' commits en ' + s.closedIssues + ' issues sluiten aan bij je zelfbeoordeling. Je kunt afgetekend worden.' });
+  if (s.roleShort === 'Vastgelopen op techniek') list.push({ label: 'Eerder hulp vragen', text: 'Je liep vast op de techniek. Vraag volgende keer binnen 20 minuten hulp, voordat je lang blijft vastzitten.' });
+  if (s.roleShort === 'Uitgesteld / afgewacht') list.push({ label: 'Elke les een stap', text: 'Je hebt je taken lang uitgesteld. Spreek aan het begin van elke les één concrete stap af en laat die aan het eind van de les zien.' });
+  if (s.roleShort === 'Gestopt door groepsconflict') list.push({ label: 'Conflict melden', text: 'Je stopte door irritaties in de groep. Meld een conflict dezelfde les bij mij, zodat we taken kunnen splitsen voordat je stopt met bouwen.' });
+  if (s.roleShort.indexOf('Kartrekker') === 0) list.push({ label: 'Niet alles zelf doen', text: 'Je deed het grootste deel van het werk. Meld het bij mij als een groepsgenoot na week 2 nog niets heeft gecommit, in plaats van het werk zelf over te nemen.' });
+  return list;
+}
+
+/* ---------- filteren en sorteren ---------- */
+const FILTERS = [
+  { key: 'all', label: 'Alle', dot: null, test: function () { return true; } },
+  { key: 'contract', label: 'Werkafspraak te vaag', dot: 'act', test: function (s) { return !s.contractOk; } },
+  { key: 'over', label: 'Mogelijke overschatting', dot: 'ask', test: function (s) { return s.overestimating; } },
+  { key: 'ready', label: 'Klaar om af te tekenen', dot: 'ok', test: function (s) { return s.ready; } },
+  { key: 'nofb', label: 'Nog geen feedback', dot: null, test: function (s) { return !hasFb(s); } }
+];
+
+function baseList() {
+  const q = ui.search.trim().toLowerCase();
+  return rawStudents.map(function (s, i) { return { s: s, i: i }; }).filter(function (e) {
+    if (ui.group !== 'ALL' && e.s.group !== ui.group) return false;
+    if (q && e.s.name.toLowerCase().indexOf(q) < 0 && e.s.id.toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+}
+function visibleStudents() {
+  const f = FILTERS.find(function (x) { return x.key === ui.filter; }) || FILTERS[0];
+  return baseList().filter(function (e) { return f.test(e.s) || (f.key === 'nofb' && e.i === ui.sel); });
+}
+function attentionRank(s) {
+  let r;
+  if (!s.contractOk) r = 0;
+  else if (s.overestimating) r = 1;
+  else if (ROLE_INFO[s.roleShort]) r = 2;
+  else if (s.ready) r = 4;
+  else r = 3;
+  return r + (getFb(s).signed ? 10 : 0);
+}
+function sortedVisible() {
+  const arr = visibleStudents();
+  const byName = function (a, b) { return a.s.name.localeCompare(b.s.name, 'nl'); };
+  const byGroup = function (a, b) { return a.s.group.localeCompare(b.s.group, 'nl', { numeric: true }) || byName(a, b); };
+  if (ui.sort === 'name') arr.sort(byName);
+  else if (ui.sort === 'group') arr.sort(byGroup);
+  else if (ui.sort === 'commits') arr.sort(function (a, b) { return a.s.commits - b.s.commits || byName(a, b); });
+  else arr.sort(function (a, b) { return attentionRank(a.s) - attentionRank(b.s) || a.s.commits - b.s.commits || byName(a, b); });
+  return arr;
+}
+
+/* ---------- kop, tabs, filterknoppen ---------- */
+function updateShell() {
+  const total = rawStudents.length;
+  const groups = new Set(rawStudents.map(function (s) { return s.group; })).size;
+  const handled = rawStudents.filter(hasFb).length;
+  const signed = rawStudents.filter(function (s) { return getFb(s).signed; }).length;
+  const bad = rawStudents.filter(function (s) { return !s.contractOk; }).length;
+
+  $('metaLine').textContent = 'GLR · periode 2 · ' + total + ' studenten · ' + groups + ' groepen' + (isDemo ? ' · demodata' : '');
+  $('progressSum').innerHTML = '<b>' + handled + '/' + total + '</b> met feedback · <b>' + signed + '</b> afgetekend';
+  $('n-students').textContent = total;
+  const nc = $('n-contracts');
+  nc.textContent = bad;
+  nc.classList.toggle('act', bad > 0);
+  renderFilters();
+}
+
+function renderFilters() {
+  const base = baseList();
+  $('filters').innerHTML = FILTERS.map(function (f) {
+    const n = base.filter(function (e) { return f.test(e.s); }).length;
+    return '<button class="chip" data-filter="' + f.key + '" aria-pressed="' + (ui.filter === f.key) + '">' +
+      (f.dot ? '<span class="dot ' + f.dot + '" aria-hidden="true"></span>' : '') + esc(f.label) + ' <b>' + n + '</b></button>';
+  }).join('');
+}
+
+const VIEWS = ['students', 'contracts', 'class', 'export'];
+function setView(v) {
+  if (v === 'export' && ui.view !== 'export') ui.prevView = ui.view;
+  ui.view = v;
+  VIEWS.forEach(function (n) { $('view-' + n).hidden = n !== v; });
+  $('tabs').hidden = v === 'export';
+  document.querySelectorAll('.tab').forEach(function (t) {
+    const on = t.dataset.view === v;
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;
+  });
+  closeDetailOverlay(false);
+  if (v === 'students') { renderList(); renderDetail(); }
+  if (v === 'contracts') renderContracts();
+  if (v === 'class') renderClass();
+  if (v === 'export') { renderReview(); setFormat(ui.fmt); renderFbStats(); window.scrollTo(0, 0); }
+}
+
+/* ---------- studenten: lijst ---------- */
+function ensureSelection() {
+  const list = sortedVisible();
+  if (!list.length) return list;
+  if (ui.sel == null || !list.some(function (e) { return e.i === ui.sel; })) ui.sel = list[0].i;
+  return list;
+}
+
+function renderList(opts) {
+  opts = opts || {};
+  const list = opts.keepSel ? sortedVisible() : ensureSelection();
+  const inList = list.some(function (e) { return e.i === ui.sel; });
+  $('regBody').innerHTML = list.map(function (e, pos) {
+    const s = e.s, i = e.i;
+    const selected = i === ui.sel;
+    const fb = getFb(s);
+    const badges = signalsOf(s).map(function (g) { return '<span class="badge ' + g.level + '">' + esc(g.label) + '</span>'; }).join('');
+    const fbState = fb.signed ? '<span class="fbstate done">✓ Afgetekend</span>'
+      : (fb.text && fb.text.trim()) ? '<span class="fbstate text">Feedback klaar</span>'
+      : '<span class="fbstate">—</span>';
+    const rovingOn = selected || (!inList && pos === 0);
+    return '<tr data-idx="' + i + '" tabindex="' + (rovingOn ? 0 : -1) + '" aria-selected="' + selected + '">' +
+      '<td><div class="who"><b>' + esc(displayName(s)) + '</b><span>' + esc(s.group) + '</span></div></td>' +
+      '<td class="num' + (s.lowCommits ? ' low' : '') + '">' + s.commits + '</td>' +
+      '<td class="num hide-md">' + s.closedIssues + '</td>' +
+      '<td class="hide-md">' + (s.selfCrudRaw === 'Onbekend' ? '—' : esc(s.selfCrudRaw)) + '</td>' +
+      '<td><div class="badges">' + (badges || '<span class="muted">—</span>') + '</div></td>' +
+      '<td>' + fbState + '</td></tr>';
+  }).join('');
+  $('regEmpty').hidden = list.length > 0;
+  $('regTable').hidden = list.length === 0;
+  $('regCount').textContent = list.length + ' van ' + rawStudents.length + ' studenten';
+}
+
+function selectStudent(idx, opts) {
+  opts = opts || {};
+  if (ui.sel !== idx) { ui.sel = idx; renderDetail(); }
+  document.querySelectorAll('#regBody tr').forEach(function (tr) {
+    const on = Number(tr.dataset.idx) === idx;
+    tr.setAttribute('aria-selected', on ? 'true' : 'false');
+    tr.tabIndex = on ? 0 : -1;
+    if (on && opts.focusRow) { tr.focus({ preventScroll: true }); tr.scrollIntoView({ block: 'nearest' }); }
+  });
+  if (opts.open && isNarrow()) openDetailOverlay();
+}
+
+function navigate(delta) {
+  const list = sortedVisible();
+  if (!list.length) return;
+  const pos = list.findIndex(function (e) { return e.i === ui.sel; });
+  const next = pos < 0 ? 0 : clamp(pos + delta, 0, list.length - 1);
+  selectStudent(list[next].i, { focusRow: true });
+}
+
+function openDetailOverlay() {
+  returnFocusEl = document.activeElement;
+  $('detail').classList.add('open');
+  const c = $('dClose');
+  if (c) c.focus();
+}
+function closeDetailOverlay(restore) {
+  const d = $('detail');
+  if (!d.classList.contains('open')) return;
+  d.classList.remove('open');
+  if (restore !== false && returnFocusEl && returnFocusEl.focus) returnFocusEl.focus();
+  returnFocusEl = null;
+}
+
+/* ---------- studenten: detail ---------- */
+function markTerms(text) {
+  const raw = text || '';
+  let html = esc(raw);
+  FORBIDDEN_PHRASES.forEach(function (phrase) {
+    const rx = new RegExp(escapeRegExp(phrase), 'gi');
+    html = html.replace(rx, function (m) { return '<mark>' + m + '</mark>'; });
+  });
+  return html;
+}
+
+function contractHTML(s, n) {
+  const v = n === 1 ? s.val1 : s.val2;
+  const raw = n === 1 ? s.contract1 : s.contract2;
+  const shown = privacyMode && s.manualTexts ? s.manualTexts['v' + (32 + n)] : raw;
+  const label = v.valid ? 'Concreet · ' + v.words + ' woorden' : v.reason;
+  return '<div class="contract ' + (v.valid ? 'good' : 'bad') + '"><h4>Werkafspraak ' + n + '<span>' + esc(label) + '</span></h4>' +
+    (String(raw || '').trim() ? '<p>' + markTerms(shown) + '</p>' : '<p class="none">Niet ingevuld</p>') + '</div>';
+}
+
+function scoreRow(label, text, score, ask) {
+  const pips = score != null
+    ? '<span class="pips" aria-hidden="true">' + [1, 2, 3, 4].map(function (n) { return '<i class="' + (n <= score ? 'on' : '') + '"></i>'; }).join('') + '</span>'
+    : '';
+  return '<tr class="' + (ask ? 'ask' : '') + '"><td>' + esc(label) + '</td><td class="v">' +
+    (text == null ? '<span class="na">—</span>' : esc(text)) + pips + '</td></tr>';
+}
+const numRow = (label, v, ask) => scoreRow(label, v == null ? null : v + ' / 4', v, ask);
+const rawRow = (label, raw, score, ask) => scoreRow(label, raw && raw !== 'Onbekend' ? raw : null, score, ask);
+const subRow = (t) => '<tr class="sub"><td colspan="2">' + esc(t) + '</td></tr>';
+
+function answerHTML(label, text) {
+  const has = text && String(text).trim();
+  return '<div class="answer"><h4>' + esc(label) + '</h4>' + (has ? '<p>' + esc(text) + '</p>' : '<p class="none">Niet ingevuld</p>') + '</div>';
+}
+
+function renderDetail() {
+  const d = $('detail');
+  const s = rawStudents[ui.sel];
+  if (!s) { d.innerHTML = '<div class="d-empty">Selecteer een student om signalen en feedback te zien.</div>'; return; }
+  const list = sortedVisible();
+  const pos = list.findIndex(function (e) { return e.i === ui.sel; });
+  const fb = getFb(s);
+  const sigs = signalsOf(s);
+  const snips = snippetsOf(s);
+  const mt = (k, raw) => (privacyMode && s.manualTexts ? s.manualTexts[k] : raw);
+  const ai = s.aiUsageRaw === 'Onbekend' ? '—' : s.aiUsageRaw.split('(')[0].trim();
+
+  d.innerHTML =
+    '<div class="d-head"><div><p>' + esc(s.group) + (privacyMode ? '' : ' · ' + esc(s.id)) + '</p><h2>' + esc(displayName(s)) + '</h2></div>' +
+    '<div class="d-nav"><span>' + (pos >= 0 ? (pos + 1) + ' / ' + list.length : '') + '</span>' +
+    '<button class="icon-btn" id="dPrev" aria-label="Vorige student" ' + (pos <= 0 ? 'disabled' : '') + '>↑</button>' +
+    '<button class="icon-btn" id="dNext" aria-label="Volgende student" ' + (pos < 0 || pos >= list.length - 1 ? 'disabled' : '') + '>↓</button>' +
+    '<button class="icon-btn d-close" id="dClose" aria-label="Sluiten">✕</button></div></div>' +
+
+    '<div class="d-sec"><h3>Signalen</h3>' +
+    (sigs.length ? sigs.map(function (g) { return '<div class="signal"><span class="badge ' + g.level + '">' + esc(g.label) + '</span><p>' + esc(g.reason) + '</p></div>'; }).join('')
+      : '<p class="muted">Geen bijzonderheden. Commits, werkafspraken en zelfbeeld sluiten op elkaar aan.</p>') + '</div>' +
+
+    '<div class="d-sec"><h3>Feedback</h3>' +
+    (snips.length ? '<div class="snips" role="group" aria-label="Voorstellen invoegen">' + snips.map(function (sn, k) { return '<button class="snip" data-snip="' + k + '">+ ' + esc(sn.label) + '</button>'; }).join('') + '</div>' : '') +
+    '<label class="sr" for="fbText">Feedback voor ' + esc(displayName(s)) + '</label>' +
+    '<textarea id="fbText" placeholder="Schrijf feedback, of voeg hierboven een voorstel in en pas het aan."></textarea>' +
+    '<div class="fb-actions"><button class="btn small" id="fbCopy">Kopieer feedback</button>' +
+    '<label class="check"><input type="checkbox" id="fbSigned"' + (fb.signed ? ' checked' : '') + '> Afgetekend</label>' +
+    '<span class="saved" id="fbSaved">' + (fb.updated ? 'Opgeslagen ' + timeLabel(fb.updated) : '') + '</span></div></div>' +
+
+    '<div class="d-sec"><h3>Werkafspraken</h3>' + contractHTML(s, 1) + contractHTML(s, 2) + '</div>' +
+
+    '<div class="d-sec"><h3>Zelfbeeld en bewijs</h3>' +
+    '<div class="facts">' +
+    '<div class="fact"><span>Commits</span><strong class="' + (s.lowCommits ? 'low' : '') + '">' + s.commits + '</strong></div>' +
+    '<div class="fact"><span>Gesloten issues</span><strong>' + s.closedIssues + '</strong></div>' +
+    '<div class="fact"><span>AI-gebruik (V14)</span><strong>' + esc(ai) + '</strong></div>' +
+    '<div class="fact"><span>Rol (V8)</span><strong>' + esc(s.roleShort) + '</strong></div></div>' +
+    '<table class="scores"><caption class="sr">Zelfscores</caption><tbody>' +
+    subRow('Zelfbeoordeling') +
+    rawRow('Database en CRUD (V4)', s.selfCrudRaw, s.selfCrudScore, s.overestimating) +
+    rawRow('User interface (V5)', s.selfUiRaw, s.selfUiScore) +
+    rawRow('Op tijd opleveren (V6)', s.selfTimeRaw, s.selfTimeScore) +
+    rawRow('Planning en Git (V7)', s.selfGitRaw, s.selfGitScore) +
+    subRow('Begrip van de code') +
+    numRow('Code regel voor regel uitleggen (V9)', s.explainCode) +
+    numRow('Code uitleggen zonder scherm (V10)', s.explainBlind, s.aiNoGrip) +
+    numRow('Begrijpt door AI geschreven code (V11)', s.understandAi) +
+    numRow('Begrijpt rest van de groepsapplicatie (V12)', s.understandTeamCode) +
+    numRow('Zoekt bij fouten eerst zelf gericht (V13)', s.debugSelf) +
+    subRow('Werkwijze en team') +
+    numRow('Eigen branch, commit en pull request (V16)', s.gitPrSkill) +
+    numRow('Geconcentreerd aan projecttaken (V19)', s.focusInClass) +
+    numRow('Evenveel werk verzet als teamgenoten (V22)', s.equalWork) +
+    numRow('Irritaties of spanningen in het team (V23)', s.teamTension) +
+    '</tbody></table></div>' +
+
+    '<div class="d-sec"><h3>Open antwoorden</h3>' +
+    answerHTML('Rol in het team (V8)', stripLetter(s.roleRaw)) +
+    answerHTML('Waarom geen of te laat hulp gevraagd (V24)', stripLetter(s.whyNoHelp)) +
+    answerHTML('Week waarin de planning mis ging (V25)', stripLetter(s.weekRealized)) +
+    answerHTML('Eigen onderdeel (V26) — handig voor de iMac-check', mt('v26', s.ownPartText)) +
+    answerHTML('Kritiek moment (V27)', mt('v27', s.incidentText)) +
+    answerHTML('Feedback aan de docent (V32)', mt('v32', s.teacherFeedback)) + '</div>';
+
+  const ta = $('fbText');
+  ta.value = fb.text || '';
+  ta.addEventListener('input', function () { onFbChange(s, { text: ta.value }); });
+  $('fbSigned').addEventListener('change', function (ev) {
+    onFbChange(s, { signed: ev.target.checked });
+    showToast(ev.target.checked ? displayName(s) + ' afgetekend' : 'Afgetekend ingetrokken');
+  });
+  $('fbCopy').addEventListener('click', function () {
+    if (!ta.value.trim()) { showToast('Nog geen feedback om te kopiëren'); return; }
+    copyText(ta.value, 'Feedback gekopieerd');
+  });
+  d.querySelectorAll('[data-snip]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const text = snips[Number(b.dataset.snip)].text;
+      ta.value = ta.value.trim() ? ta.value.replace(/\s*$/, '') + '\n\n' + text : text;
+      onFbChange(s, { text: ta.value });
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    });
+  });
+  $('dPrev').addEventListener('click', function () { navigate(-1); });
+  $('dNext').addEventListener('click', function () { navigate(1); });
+  $('dClose').addEventListener('click', function () { closeDetailOverlay(); });
+  d.scrollTop = 0;
+}
+
+function onFbChange(s, patch) {
+  setFb(s, patch);
+  const saved = $('fbSaved');
+  if (saved) saved.textContent = hasFb(s) || getFb(s).updated ? 'Opgeslagen ' + timeLabel(Date.now()) : '';
+  updateShell();
+  renderList({ keepSel: true });
+}
+
+/* ---------- kopiëren en downloaden ---------- */
+function copyText(text, msg) {
+  const done = function () { showToast(msg || 'Gekopieerd'); };
+  const fallback = function () {
+    const t = document.createElement('textarea');
+    t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (e) { showToast('Kopiëren mislukt — selecteer de tekst handmatig'); }
+    document.body.removeChild(t);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
+  else fallback();
+}
+
+function feedbackRows() {
+  const hasEmail = rawStudents.some(function (s) { return s.email; });
+  const head = ['Student'].concat(hasEmail ? ['E-mail'] : [], ['Groep', 'Afgetekend', 'Feedback']);
+  const rows = rawStudents.filter(hasFb).slice()
+    .sort(function (a, b) { return a.group.localeCompare(b.group, 'nl', { numeric: true }) || a.name.localeCompare(b.name, 'nl'); })
+    .map(function (s) {
+      const fb = getFb(s);
+      return [s.name].concat(hasEmail ? [s.email] : [], [s.group, fb.signed ? 'Ja' : 'Nee', (fb.text || '').trim()]);
+    });
+  return { head: head, rows: rows };
+}
+function toDelimited(table, sep, always) {
+  const cell = function (v) {
+    const t = String(v == null ? '' : v);
+    return always || /["\t\n\r;,]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  return [table.head].concat(table.rows).map(function (r) { return r.map(cell).join(sep); }).join(always ? '\r\n' : '\n');
+}
+function copyAllFeedback() {
+  const t = feedbackRows();
+  if (!t.rows.length) { showToast('Nog geen feedback om te kopiëren'); return; }
+  copyText(toDelimited(t, '\t', false), t.rows.length + ' studenten gekopieerd — plak in Excel of je beoordelingstool');
+}
+function downloadFbCsv() {
+  const t = feedbackRows();
+  if (!t.rows.length) { showToast('Nog geen feedback om te downloaden'); return; }
+  saveBlob('﻿' + toDelimited(t, ';', true), 'text/csv;charset=utf-8;', 'beroeps2_feedback.csv');
+  showToast('CSV gedownload');
+}
+function saveBlob(content, type, name) {
+  const url = URL.createObjectURL(new Blob([content], { type: type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function renderFbStats() {
+  const handled = rawStudents.filter(hasFb).length;
+  $('fbStats').textContent = handled + ' van ' + rawStudents.length + ' studenten hebben feedback';
+}
+function wipeFeedback() {
+  const n = rawStudents.filter(hasFb).length;
+  if (!n) { showToast('Er is geen bewaarde feedback'); return; }
+  if (!confirm('Feedback van ' + n + ' studenten definitief wissen uit deze browser? Dit kan niet ongedaan worden.')) return;
+  rawStudents.forEach(function (s) { delete fbStore[fbKey(s)]; });
+  saveFb(); updateShell(); renderFbStats();
+  showToast('Bewaarde feedback gewist');
+}
+
+/* ---------- werkafspraken ---------- */
+function renderContracts() {
+  const total = rawStudents.length;
+  const bad = rawStudents.filter(function (s) { return !s.contractOk; }).length;
+  const list = rawStudents.map(function (s, i) { return { s: s, i: i }; })
+    .filter(function (e) { return ui.showAllContracts || !e.s.contractOk; })
+    .sort(function (a, b) { return Number(a.s.contractOk) - Number(b.s.contractOk) || a.s.group.localeCompare(b.s.group, 'nl', { numeric: true }) || a.s.name.localeCompare(b.s.name, 'nl'); });
+  $('cCount').textContent = bad + ' van ' + total + ' studenten moeten een werkafspraak herschrijven';
+  $('cList').innerHTML = list.map(function (e) {
+    const s = e.s;
+    return '<article class="c-item"><div class="c-head"><h3>' + esc(displayName(s)) + '</h3><span class="g">' + esc(s.group) + '</span>' +
+      '<span class="badge ' + (s.contractOk ? 'ok' : 'act') + '">' + (s.contractOk ? 'Concreet' : 'Te vaag') + '</span>' +
+      '<button class="btn small ghost" data-give="' + e.i + '">Feedback geven</button></div>' +
+      '<div class="c-grid">' + contractHTML(s, 1) + contractHTML(s, 2) + '</div></article>';
+  }).join('');
+  $('cEmpty').hidden = list.length > 0;
+}
+
+/* ---------- klas en groepen ---------- */
+const valueLabels = {
+  id: 'valueLabels',
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.font = '600 12px "Archivo", system-ui, sans-serif';
+    ctx.fillStyle = '#16181B';
+    const horiz = chart.options.indexAxis === 'y';
+    chart.data.datasets.forEach(function (ds, di) {
+      chart.getDatasetMeta(di).data.forEach(function (el, i) {
+        const v = ds.data[i];
+        if (v == null || v === 0) return;
+        ctx.textAlign = horiz ? 'left' : 'center';
+        ctx.textBaseline = horiz ? 'middle' : 'bottom';
+        const label = chart.canvas.id === 'chartBottlenecks' ? Number(v).toFixed(1) : String(v);
+        ctx.fillText(label.replace('.', ','), horiz ? el.x + 6 : el.x, horiz ? el.y : el.y - 5);
+      });
+    });
+    ctx.restore();
+  }
+};
+
+function chartBase(extra) {
+  const base = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 350 },
+    layout: { padding: { right: 28, top: 14 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: { backgroundColor: '#16181B', displayColors: false, padding: 10 }
+    },
+    scales: {
+      x: { grid: { color: '#ECEDEE', drawTicks: false }, border: { color: '#C9CDD2' }, ticks: { color: '#5F666D', font: { size: 12 }, precision: 0 }, beginAtZero: true },
+      y: { grid: { display: false }, border: { color: '#C9CDD2' }, ticks: { color: '#3D434A', font: { size: 12 } } }
+    }
+  };
+  return Object.assign(base, extra || {});
+}
+
+function avgOf(fn) {
+  const vals = rawStudents.map(fn).filter(function (v) { return v != null; });
+  return { n: vals.length, v: vals.length ? vals.reduce(function (a, b) { return a + b; }, 0) / vals.length : null };
+}
+const fmt1 = (v) => (v == null ? '—' : v.toFixed(1).replace('.', ','));
+
+function renderClass() {
+  if (typeof Chart === 'undefined' || rawStudents.length === 0) return;
+  Chart.defaults.font.family = '"Archivo", system-ui, sans-serif';
+  Chart.defaults.color = '#5F666D';
+  const total = rawStudents.length;
+
+  const helpCounts = {
+    'Dacht dat het nog op tijd zou lukken': 0,
+    'Wilde het eerst zelf of met AI oplossen': 0,
+    'Wist niet wat er nog moest': 0,
+    'Vond het lastig om achterstand toe te geven': 0,
+    'Wachtte op een groepsgenoot': 0,
+    'Geen probleem: wel op tijd afgestemd': 0
+  };
+  let helpN = 0;
+  rawStudents.forEach(function (s) {
+    const h = (s.whyNoHelp || '').toLowerCase();
+    if (!h) return;
+    helpN++;
+    if (h.includes('nog wel op tijd')) helpCounts['Dacht dat het nog op tijd zou lukken']++;
+    else if (h.includes('eerst zelf')) helpCounts['Wilde het eerst zelf of met AI oplossen']++;
+    else if (h.includes('wist zelf niet goed')) helpCounts['Wist niet wat er nog moest']++;
+    else if (h.includes('lastig of vervelend')) helpCounts['Vond het lastig om achterstand toe te geven']++;
+    else if (h.includes('iemand anders')) helpCounts['Wachtte op een groepsgenoot']++;
+    else if (h.includes('niet van toepassing')) helpCounts['Geen probleem: wel op tijd afgestemd']++;
+  });
+  $('subHelp').textContent = 'V24 · ' + helpN + ' van ' + total + ' studenten antwoordden';
+  if (charts.help) charts.help.destroy();
+  charts.help = new Chart($('chartHelp'), {
+    type: 'bar',
+    data: { labels: Object.keys(helpCounts), datasets: [{ data: Object.values(helpCounts), backgroundColor: '#3D434A', barThickness: 16 }] },
+    options: chartBase({ indexAxis: 'y' }),
+    plugins: [valueLabels]
+  });
+
+  const weekCounts = { 'Week 1–3': 0, 'Week 4': 0, 'Week 5': 0, 'Week 6': 0, 'Week 7': 0, 'Op tijd klaar': 0 };
+  let weekN = 0;
+  rawStudents.forEach(function (s) {
+    const w = s.weekRealized || '';
+    if (!w) return;
+    if (/Week\s*[123]\b/.test(w)) weekCounts['Week 1–3']++;
+    else if (/Week\s*4\b/.test(w)) weekCounts['Week 4']++;
+    else if (/Week\s*5\b/.test(w)) weekCounts['Week 5']++;
+    else if (/Week\s*6\b/.test(w)) weekCounts['Week 6']++;
+    else if (/Week\s*7\b/.test(w)) weekCounts['Week 7']++;
+    else if (/niet van toepassing/i.test(w)) weekCounts['Op tijd klaar']++;
+    else return;
+    weekN++;
+  });
+  $('subWeek').textContent = 'V25 · ' + weekN + ' van ' + total + ' studenten antwoordden';
+  if (charts.week) charts.week.destroy();
+  charts.week = new Chart($('chartWeek'), {
+    type: 'bar',
+    data: { labels: Object.keys(weekCounts), datasets: [{ data: Object.values(weekCounts), backgroundColor: ['#B42318', '#B42318', '#B42318', '#B42318', '#B42318', '#067647'], barThickness: 32 }] },
+    options: chartBase({ layout: { padding: { top: 18, right: 8 } }, scales: {
+      x: { grid: { display: false }, border: { color: '#C9CDD2' }, ticks: { color: '#3D434A', font: { size: 12 } } },
+      y: { beginAtZero: true, grid: { color: '#ECEDEE', drawTicks: false }, border: { display: false }, ticks: { color: '#5F666D', font: { size: 12 }, precision: 0 } } } }),
+    plugins: [valueLabels]
+  });
+
+  const items = [
+    ['Geen mappenstructuur gaf merge conflicts (V17)', avgOf(function (s) { return s.folderConflict; }), true],
+    ['Project voelde te groot om te starten (V21)', avgOf(function (s) { return s.taskParalysis; }), true],
+    ['iMac en Plesk gaven technische obstakels (V15)', avgOf(function (s) { return s.imacPleskObstacle; }), true],
+    ['Irritaties of spanningen in het team (V23)', avgOf(function (s) { return s.teamTension; }), true],
+    ['Stap van ontwerp naar PHP/PDO was goed te doen (V30)', avgOf(function (s) { return s.transitionToCode; }), false],
+    ['Taken stonden duidelijk op het bord (V20)', avgOf(function (s) { return s.boardClarity; }), false],
+    ['Kan code uitleggen zonder scherm (V10)', avgOf(function (s) { return s.explainBlind; }), false]
+  ];
+  if (charts.bottlenecks) charts.bottlenecks.destroy();
+  charts.bottlenecks = new Chart($('chartBottlenecks'), {
+    type: 'bar',
+    data: {
+      labels: items.map(function (it) { return it[0] + (it[1].n === total ? '' : it[1].n === 0 ? ' · geen antwoorden' : ' · ' + it[1].n + ' van ' + total); }),
+      datasets: [{ data: items.map(function (it) { return it[1].v == null ? null : Math.round(it[1].v * 10) / 10; }), backgroundColor: items.map(function (it) { return it[2] ? '#B42318' : '#067647'; }), barThickness: 18 }]
+    },
+    options: chartBase({ indexAxis: 'y', scales: {
+      x: { min: 1, max: 4, grid: { color: '#ECEDEE', drawTicks: false }, border: { color: '#C9CDD2' }, ticks: { color: '#5F666D', font: { size: 12 }, stepSize: 0.5 } },
+      y: { grid: { display: false }, border: { color: '#C9CDD2' }, ticks: { color: '#3D434A', font: { size: 12 } } } } }),
+    plugins: [valueLabels]
+  });
+
+  const groups = Array.from(new Set(rawStudents.map(function (s) { return s.group; })))
+    .sort(function (a, b) { return a.localeCompare(b, 'nl', { numeric: true }); });
+  $('groupBody').innerHTML = groups.map(function (g) {
+    const members = rawStudents.filter(function (s) { return s.group === g; });
+    const commits = members.reduce(function (a, m) { return a + m.commits; }, 0);
+    const mean = function (k) {
+      const v = members.map(function (m) { return m[k]; }).filter(function (x) { return x != null; });
+      return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null;
+    };
+    const tension = mean('teamTension'), conflict = mean('folderConflict');
+    const attention = members.filter(function (m) { return !m.contractOk || m.overestimating; }).length;
+    const roles = {};
+    members.forEach(function (m) { roles[m.roleShort] = (roles[m.roleShort] || 0) + 1; });
+    const roleHTML = Object.keys(roles).sort(function (a, b) { return roles[b] - roles[a]; })
+      .map(function (r) { return '<span class="badge info">' + esc(r) + (roles[r] > 1 ? ' ×' + roles[r] : '') + '</span>'; }).join('');
+    const hi = function (v) { return v != null && v >= 3 ? ' class="hi"' : ''; };
+    return '<tr><td><b>' + esc(g) + '</b></td><td>' + members.length + '</td><td>' + commits + '</td>' +
+      '<td' + hi(tension) + '>' + fmt1(tension) + ' / 4</td><td' + hi(conflict) + '>' + fmt1(conflict) + ' / 4</td>' +
+      '<td>' + attention + ' van ' + members.length + '</td><td><div class="roles">' + roleHTML + '</div></td></tr>';
+  }).join('');
+}
+
+/* ---------- exporteren: open antwoorden controleren ---------- */
+function findSuspects(s) { return findSuspiciousCapitalWords(s); }
+
+function reviewList() {
+  return rawStudents.map(function (s, i) { return { s: s, i: i }; })
+    .filter(function (e) {
+      if (ui.reviewFilter === 'TODO') return !e.s.manuallyReviewed;
+      if (ui.reviewFilter === 'SUSPECT') return findSuspects(e.s).length > 0;
+      return true;
+    })
+    .sort(function (a, b) { return Number(a.s.manuallyReviewed) - Number(b.s.manuallyReviewed) || a.i - b.i; });
+}
+
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.max(38, el.scrollHeight + 2) + 'px';
+}
+
+function renderReview() {
+  const list = reviewList();
+  $('reviewList').innerHTML = list.map(function (e) {
+    const s = e.s, i = e.i;
+    const suspects = findSuspects(s);
+    const cls = s.manuallyReviewed ? 'done' : suspects.length ? 'suspect' : '';
+    const flag = suspects.length
+      ? '<span class="flag-name">Mogelijke naam: ' + suspects.map(function (w) { return '<code>' + esc(w) + '</code>'; }).join(', ') + '</span>'
+      : '';
+    function field(key, label) {
+      return '<div><label for="f-' + key + '-' + i + '">' + label + '</label>' +
+        '<textarea id="f-' + key + '-' + i + '" rows="1" data-idx="' + i + '" data-key="' + key + '"></textarea></div>';
+    }
+    return '<article class="rev-card ' + cls + '" id="card-' + i + '">' +
+      '<div class="rev-head"><b>' + esc(s.id) + '</b><span>' + esc(s.group) + '</span>' +
+      (privacyMode ? '' : '<span>' + esc(s.name) + '</span>') + flag +
+      '<label class="check"><input type="checkbox" data-review="' + i + '"' + (s.manuallyReviewed ? ' checked' : '') + '> Gecontroleerd</label></div>' +
+      '<div class="rev-fields">' +
+      field('v26', 'Eigen onderdeel (V26)') + field('v27', 'Kritiek moment (V27)') +
+      field('v32', 'Feedback aan docent (V32)') + field('v33', 'Werkafspraak 1 (V33)') + field('v34', 'Werkafspraak 2 (V34)') +
+      '</div></article>';
+  }).join('');
+
+  $('reviewList').querySelectorAll('textarea').forEach(function (ta) {
+    ta.value = rawStudents[Number(ta.dataset.idx)].manualTexts[ta.dataset.key] || '';
+    autoGrow(ta);
+    ta.addEventListener('input', function () {
+      rawStudents[Number(ta.dataset.idx)].manualTexts[ta.dataset.key] = ta.value;
+      autoGrow(ta);
+      updateExportPreview();
+    });
+  });
+  $('reviewList').querySelectorAll('[data-review]').forEach(function (b) {
+    b.addEventListener('change', function () { setReviewed(Number(b.dataset.review), b.checked); });
+  });
+  $('reviewEmpty').hidden = list.length > 0;
+  updateReleaseState();
+}
+
+function setReviewed(i, val) {
+  const s = rawStudents[i];
+  if (!s) return;
+  s.manuallyReviewed = val;
+  renderReview();
+  updateExportPreview();
+}
+
+function updateReleaseState() {
+  const total = rawStudents.length;
+  const done = rawStudents.filter(function (s) { return s.manuallyReviewed; }).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  $('progressBar').style.width = pct + '%';
+  $('progressTrack').setAttribute('aria-valuenow', String(pct));
+  $('progressText').textContent = done + ' / ' + total + ' gecontroleerd';
+  const warn = $('exportWarn');
+  if (total === 0) { warn.hidden = true; return; }
+  warn.hidden = false;
+  if (done === total) {
+    warn.className = 'warn ok';
+    warn.textContent = 'Alle studenten zijn gecontroleerd. De export hieronder bevat jouw correcties.';
+  } else {
+    warn.className = 'warn';
+    warn.textContent = (total - done) + ' studenten nog niet gecontroleerd. De export werkt, maar deel hem pas als elk open antwoord is nagelopen: automatisch vervangen vindt niet elke naam.';
+  }
+}
+
+/* ---------- exporteren: formaat ---------- */
+const FORMAT_DESC = {
+  LLM_PROMPT: 'Kant-en-klare opdracht voor een LLM, met klasgemiddelden en alle open antwoorden.',
+  JSON: 'Alle variabelen per gepseudonimiseerde student, voor Python, R of een eigen script.',
+  CSV: 'Tabel zonder persoonsgegevens, te openen in Excel, JASP, Jamovi of Pandas.'
+};
+
+function setFormat(fmt) {
+  ui.fmt = fmt;
+  document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.fmt === fmt ? 'true' : 'false'); });
+  $('exportFormatDescription').textContent = FORMAT_DESC[fmt] || '';
+  updateExportPreview();
+}
+
+function updateExportPreview() {
+  const out = $('anonymizedOutput');
+  if (rawStudents.length === 0) { out.value = ''; return; }
+  const anonData = getAnonymizedDataset();
+  const avg = function (fn) { const r = avgOf(fn); return r.v == null ? 'geen antwoorden' : r.v.toFixed(2) + ' / 4.0'; };
+
+  if (ui.fmt === 'JSON') {
+    out.value = JSON.stringify(anonData, null, 2);
+  } else if (ui.fmt === 'CSV') {
+    const headers = Object.keys(anonData[0]);
+    const lines = [headers.join(',')];
+    anonData.forEach(function (row) {
+      lines.push(headers.map(function (h) {
+        const v = row[h] === null || row[h] === undefined ? '' : String(row[h]);
+        return '"' + v.replace(/"/g, '""') + '"';
+      }).join(','));
+    });
+    out.value = lines.join('\n');
+  } else {
+    out.value = [
+      'Je bent onderwijskundig data-analist voor de mbo-4 opleiding Creative Software Developer (leerjaar 2) op het Grafisch Lyceum Rotterdam.',
+      'Hieronder staat de volledig geanonimiseerde dataset van ' + anonData.length + ' studenten uit het project BEROEPS2.',
+      'Alle namen zijn gepseudonimiseerd naar Student_01 t/m Student_' + String(anonData.length).padStart(2, '0') + ', ook binnen de open tekstantwoorden.',
+      '',
+      'Analyseer deze dataset en geef mij:',
+      '1. Een diagnose per groep: wat was de daadwerkelijke oorzaak van het vastlopen?',
+      '2. Overschatting: welke Student_XX schat zichzelf hoger in dan commits, AI-gebruik en de blind-uitleggen-score rechtvaardigen, en welke controlevraag stel ik aan de iMac?',
+      '3. Patronen in waarom studenten geen hulp vroegen (V24), hun kritieke momenten (V27) en hun feedback aan de docent (V32).',
+      '4. Een kwaliteitscheck op de werkafspraken (V33 en V34): wie moet de kaart nog aanscherpen?',
+      '',
+      '--- KLASGEMIDDELDEN (1 = helemaal niet waar t/m 4 = helemaal waar; lege antwoorden zijn niet meegeteld) ---',
+      '- Obstakels iMac/Plesk/SQLite (V15): ' + avg(function (s) { return s.imacPleskObstacle; }),
+      '- Merge conflicts door ontbrekende mappenstructuur (V17): ' + avg(function (s) { return s.folderConflict; }),
+      '- Taakverlamming (V21): ' + avg(function (s) { return s.taskParalysis; }),
+      '- Irritaties of spanningen in het team (V23): ' + avg(function (s) { return s.teamTension; }),
+      '- Overgang ontwerp naar PHP/PDO haalbaar (V30): ' + avg(function (s) { return s.transitionToCode; }),
+      '- Wens voor wekelijkse tussen-opleveringen (V31): ' + avg(function (s) { return s.weeklyCheckpointsPref; }),
+      '',
+      '--- VOLLEDIGE GEANONIMISEERDE DATA PER STUDENT (JSON) ---',
+      JSON.stringify(anonData, null, 2)
+    ].join('\n');
+  }
+  $('exportStats').textContent = anonData.length + ' studenten · ' + ui.fmt.replace('_', '-') + ' · ' + out.value.length.toLocaleString('nl-NL') + ' tekens';
+}
+
+function downloadExport() {
+  const map = { JSON: ['json', 'application/json;charset=utf-8;'], CSV: ['csv', 'text/csv;charset=utf-8;'], LLM_PROMPT: ['txt', 'text/plain;charset=utf-8;'] };
+  const pair = map[ui.fmt] || map.LLM_PROMPT;
+  saveBlob($('anonymizedOutput').value, pair[1], 'beroeps2_geanonimiseerde_analyse.' + pair[0]);
+  showToast('Bestand gedownload');
+}
+
+/* ---------- laden ---------- */
+function buildGroupOptions() {
+  const groups = Array.from(new Set(rawStudents.map(function (s) { return s.group; })))
+    .sort(function (a, b) { return a.localeCompare(b, 'nl', { numeric: true }); });
+  $('groupSel').innerHTML = '<option value="ALL">Alle groepen</option>' +
+    groups.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join('');
+  $('groupSel').value = 'ALL';
+}
+
+function finishLoading() {
+  ui.sel = null; ui.filter = 'all'; ui.group = 'ALL'; ui.search = ''; ui.showAllContracts = false; ui.reviewFilter = 'TODO';
+  $('searchInp').value = ''; $('cAll').checked = false; $('reviewFilter').value = 'TODO';
+  $('startState').hidden = true;
+  $('fileError').hidden = true;
+  $('app').hidden = false;
+  ['progressSum', 'privacyBtn', 'openFile', 'exportBtn'].forEach(function (id) { $(id).hidden = false; });
+  $('demoFlag').hidden = !isDemo;
+  loadFb();
+  $('storageWarn').hidden = storageOk;
+  buildGroupOptions();
+  updateShell();
+  setView('students');
+  setFormat(ui.fmt);
+}
+
+function showFileError(html) {
+  const box = $('fileError');
+  box.hidden = false;
+  box.innerHTML = html;
+}
+
+function handleFileUpload(ev) {
+  const file = ev.target && ev.target.files ? ev.target.files[0] : null;
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onerror = function () {
+    showFileError('<b>Het bestand kon niet worden gelezen.</b> Download de export opnieuw uit Microsoft Forms en probeer het nog eens.');
+  };
+  reader.onload = function (e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      if (!rows.length) {
+        showFileError('<b>Geen rijen gevonden.</b> Het eerste werkblad van dit bestand is leeg. Kies het werkblad met de antwoorden.');
+        return;
+      }
+      if (!/naam|name/.test(Object.keys(rows[0]).join(' ').toLowerCase())) {
+        showFileError('<b>De naamkolom is niet herkend.</b> Verwacht een kolom <code>Name</code> of <code>Naam</code>. Controleer of dit de ruwe Forms-export is en niet een samenvatting.');
+        return;
+      }
+      isDemo = false;
+      processRows(rows);
+      showToast(rows.length + ' studenten ingelezen');
+    } catch (err) {
+      showFileError('<b>Dit bestand kon niet worden verwerkt.</b> ' + esc(err && err.message) + ' — ondersteund zijn .xlsx, .xls en .csv.');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  if (ev.target) ev.target.value = '';
+}
+
+function loadDemo() {
+  isDemo = true;
+  processRows(DEMO_ROWS.map(function (r) { return Object.assign({}, r); }));
+  showToast('Demo geladen — voorbeelddata');
+}
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2800);
+}
+
+/* ---------- bedrading ---------- */
+function setPrivacy(on) {
+  privacyMode = on;
+  $('privacyBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('privacyBtn').lastChild.textContent = on ? 'Namen verborgen' : 'Namen verbergen';
+  if (ui.view === 'students') { renderList({ keepSel: true }); renderDetail(); }
+  if (ui.view === 'contracts') renderContracts();
+  if (ui.view === 'export') renderReview();
+  showToast(on ? 'Namen verborgen: Student_XX in beeld' : 'Namen weer zichtbaar');
+}
+
+function inField(t) {
+  return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+}
+
+function wire() {
+  document.querySelectorAll('.tab').forEach(function (b, n, all) {
+    b.addEventListener('click', function () { setView(b.dataset.view); });
+    b.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      ev.preventDefault();
+      const next = (n + (ev.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length;
+      setView(all[next].dataset.view);
+      all[next].focus();
+    });
+  });
+
+  $('filters').addEventListener('click', function (ev) {
+    const b = ev.target.closest('[data-filter]');
+    if (!b) return;
+    ui.filter = b.dataset.filter;
+    renderFilters(); renderList(); renderDetail();
+  });
+  $('groupSel').addEventListener('change', function () { ui.group = this.value; updateShell(); renderList(); renderDetail(); });
+  $('sortSel').addEventListener('change', function () { ui.sort = this.value; renderList({ keepSel: true }); renderDetail(); });
+  $('searchInp').addEventListener('input', function () { ui.search = this.value; updateShell(); renderList(); renderDetail(); });
+
+  $('regBody').addEventListener('click', function (ev) {
+    const tr = ev.target.closest('tr[data-idx]');
+    if (tr) selectStudent(Number(tr.dataset.idx), { open: true });
+  });
+  $('regBody').addEventListener('keydown', function (ev) {
+    const tr = ev.target.closest('tr[data-idx]');
+    if (!tr || ev.key !== 'Enter') return;
+    ev.preventDefault();
+    selectStudent(Number(tr.dataset.idx));
+    if (isNarrow()) openDetailOverlay();
+    else { const ta = $('fbText'); if (ta) ta.focus(); }
+  });
+
+  $('copyAllBtn').addEventListener('click', copyAllFeedback);
+  $('copyAllBtn2').addEventListener('click', copyAllFeedback);
+  $('fbCsvBtn').addEventListener('click', downloadFbCsv);
+  $('fbWipeBtn').addEventListener('click', wipeFeedback);
+
+  $('cAll').addEventListener('change', function () { ui.showAllContracts = this.checked; renderContracts(); });
+  $('cList').addEventListener('click', function (ev) {
+    const b = ev.target.closest('[data-give]');
+    if (!b) return;
+    ui.filter = 'all'; ui.group = 'ALL'; ui.search = ''; $('searchInp').value = ''; $('groupSel').value = 'ALL';
+    ui.sel = Number(b.dataset.give);
+    setView('students');
+    updateShell();
+    if (isNarrow()) openDetailOverlay();
+    else { const ta = $('fbText'); if (ta) ta.focus(); }
+    const row = document.querySelector('#regBody tr[aria-selected="true"]');
+    if (row) row.scrollIntoView({ block: 'nearest' });
+  });
+
+  $('exportBtn').addEventListener('click', function () { setView('export'); });
+  $('backBtn').addEventListener('click', function () { setView(ui.prevView || 'students'); });
+  $('privacyBtn').addEventListener('click', function () { setPrivacy(!privacyMode); });
+
+  ['openFile', 'openFile2', 'demoFlagBtn'].forEach(function (id) {
+    $(id).addEventListener('click', function () { $('fileInput').click(); });
+  });
+  $('demoBtn').addEventListener('click', loadDemo);
+  $('fileInput').addEventListener('change', handleFileUpload);
+
+  const dz = $('dropZone');
+  ['dragenter', 'dragover'].forEach(function (t) { dz.addEventListener(t, function (e) { e.preventDefault(); dz.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (t) { dz.addEventListener(t, function (e) { e.preventDefault(); dz.classList.remove('over'); }); });
+  dz.addEventListener('drop', function (e) {
+    const f = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+    if (f) handleFileUpload({ target: { files: [f], value: '' } });
+  });
+
+  $('reviewFilter').addEventListener('change', function () { ui.reviewFilter = this.value; renderReview(); });
+  $('nextBtn').addEventListener('click', function () {
+    const next = rawStudents.findIndex(function (s) { return !s.manuallyReviewed; });
+    if (next < 0) { showToast('Alle studenten zijn gecontroleerd'); return; }
+    let card = $('card-' + next);
+    if (!card) { ui.reviewFilter = 'TODO'; $('reviewFilter').value = 'TODO'; renderReview(); card = $('card-' + next); }
+    if (card) { card.scrollIntoView({ block: 'center', behavior: 'smooth' }); const ta = card.querySelector('textarea'); if (ta) ta.focus({ preventScroll: true }); }
+  });
+  $('markAllBtn').addEventListener('click', function () {
+    if (!confirm('Alle ' + rawStudents.length + ' studenten als gecontroleerd markeren? Doe dit alleen als je alle open antwoorden hebt nagelopen.')) return;
+    rawStudents.forEach(function (s) { s.manuallyReviewed = true; });
+    renderReview(); updateExportPreview();
+    showToast('Alles als gecontroleerd gemarkeerd');
+  });
+  $('resetBtn').addEventListener('click', function () {
+    if (!confirm('Anonimisering opnieuw toepassen? Je handmatige correcties in de open antwoorden en alle vinkjes worden teruggezet.')) return;
+    rawStudents.forEach(function (s) { s.manuallyReviewed = false; });
+    initScrubbedTexts(); renderReview(); updateExportPreview();
+    showToast('Anonimisering opnieuw toegepast');
+  });
+  $('keyBtn').addEventListener('click', downloadLocalKeyFile);
+
+  let redactTimer = null;
+  $('customRedactWords').addEventListener('input', function () {
+    clearTimeout(redactTimer);
+    redactTimer = setTimeout(function () { initScrubbedTexts(); renderReview(); updateExportPreview(); }, 250);
+  });
+
+  document.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () { setFormat(b.dataset.fmt); }); });
+  $('copyBtn').addEventListener('click', function () { copyText($('anonymizedOutput').value, 'Export gekopieerd'); });
+  $('downloadBtn').addEventListener('click', downloadExport);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('detail').classList.contains('open')) { closeDetailOverlay(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || inField(e.target)) return;
+    if (ui.view !== 'students' || $('app').hidden) return;
+    if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') { e.preventDefault(); navigate(1); }
+    else if (e.key === 'ArrowUp' || e.key === 'k' || e.key === 'K') { e.preventDefault(); navigate(-1); }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', wire);
+</script>
+</body>
+</html>
